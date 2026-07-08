@@ -2,28 +2,54 @@ import { useEffect, useState } from 'react';
 import { collection, doc, getDocs, setDoc, deleteDoc } from 'firebase/firestore';
 import { db, storage } from '../firebase';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { Plus, Edit, Trash2, Save, ArrowLeft, Loader2, CheckCircle2, AlertCircle, FileText, Calendar, User, Clock, ChevronUp, ChevronDown, Type, Image as ImageIcon, Quote, Heading, Bold, Italic, Link as LinkIcon, AlignLeft, AlignCenter, AlignRight, Maximize2, Minimize2, List, Upload } from 'lucide-react';
+import { Plus, Edit, Trash2, Save, ArrowLeft, Loader2, CheckCircle2, AlertCircle, FileText, Calendar, User, Clock, ChevronUp, ChevronDown, Type, Image as ImageIcon, Quote, Heading, Bold, Italic, Link as LinkIcon, Link2, AlignLeft, AlignCenter, AlignRight, Maximize2, Minimize2, List, Upload, Search, X, DownloadCloud, Grid, HelpCircle, Sparkles, Gauge } from 'lucide-react';
 import { parseMarkdownToHTML } from '../lib/markdownParser';
+import { HIDE_BLOG_IMAGES } from '../components/BlogImage';
+import { mockPosts } from '../Blog';
+
+// Các trang nội bộ chính để chèn internal link (hỗ trợ chiến lược liên kết nội bộ SEO:
+// bài blog -> trang dịch vụ/bộ môn). Đường dẫn khớp với router trong App.tsx.
+const INTERNAL_PAGES: { label: string; path: string }[] = [
+  { label: 'Trang chủ', path: '/' },
+  { label: 'Bộ môn: Fox Strength (Gym)', path: '/bo-mon/fox-strength' },
+  { label: 'Bộ môn: Fox Run (Chạy bộ)', path: '/bo-mon/fox-run' },
+  { label: 'Bộ môn: Độ Khớp', path: '/bo-mon/do-khop' },
+  { label: 'Bộ môn: Hybrid Training', path: '/bo-mon/hybrid-training' },
+  { label: 'Bộ môn: Hyrox', path: '/bo-mon/hyrox' },
+  { label: 'Huấn luyện viên', path: '/huan-luyen-vien' },
+  { label: 'Trị liệu & Phục hồi', path: '/tri-lieu' },
+  { label: 'Dịch vụ: Massage Trị Liệu', path: '/dich-vu/massage-tri-lieu' },
+  { label: 'Dịch vụ: Ice Bath', path: '/dich-vu/ice-bath' },
+  { label: 'Lịch tập', path: '/lich-tap' },
+];
 
 export interface ArticleBlock {
   id: string;
-  type: 'text' | 'image' | 'heading' | 'quote';
-  value: string;
+  type: 'text' | 'image' | 'heading' | 'quote' | 'card_grid' | 'faq' | 'tldr';
+  value: string;          // faq: câu hỏi | tldr: nội dung tóm tắt
   headingType?: 'h2' | 'h3';
   alignment?: 'left' | 'center' | 'right';
   width?: 'small' | 'medium' | 'full';
   caption?: string;
+  altText?: string;
+  imageSource?: string;
+  answer?: string;        // faq: câu trả lời ngắn 2-3 câu (GEO — AI trích phần này)
 }
 
 interface BlogMetadata {
   category: 'TẬP LUYỆN' | 'MASSAGE' | 'PHỤC HỒI';
   author: string;
   authorRole: string;
+  mt?: string;            // meta title tuỳ chỉnh (SEO, ≤60 ký tự)
+  md?: string;            // meta description tuỳ chỉnh (SEO, ≤160 ký tự)
 }
 
 interface BlogTimeline {
   date: string;
   readTime: string;
+  coverImgAlt?: string;
+  coverImgCaption?: string;
+  coverImgSource?: string;
 }
 
 export interface DynamicPost {
@@ -34,9 +60,14 @@ export interface DynamicPost {
   readTime: string;
   excerpt: string;
   coverImg: string;
+  coverImgAlt?: string;
+  coverImgCaption?: string;
+  coverImgSource?: string;
   author: string;
   authorRole: string;
   content: string;
+  metaTitle?: string;
+  metaDesc?: string;
 }
 
 export default function CMSBlogManager() {
@@ -60,12 +91,29 @@ export default function CMSBlogManager() {
   const [uploadingBlocks, setUploadingBlocks] = useState<Record<string, boolean>>({});
   const [author, setAuthor] = useState('');
   const [authorRole, setAuthorRole] = useState('');
-  
+  const [coverImgAlt, setCoverImgAlt] = useState('');
+  const [coverImgCaption, setCoverImgCaption] = useState('');
+  const [coverImgSource, setCoverImgSource] = useState('');
+  const [autoOptimizeImages, setAutoOptimizeImages] = useState(true);
+  // SEO/GEO meta fields (lưu gọn trong subtitle JSON dưới key mt/md)
+  const [metaTitle, setMetaTitle] = useState('');
+  const [metaDesc, setMetaDesc] = useState('');
+
+  // Quick cover-image management cho bài viết hiện có (đổi ảnh nhanh, không vào full edit)
+  const [imageEditPost, setImageEditPost] = useState<DynamicPost | null>(null);
+  const [imageEditUrl, setImageEditUrl] = useState('');
+  const [imageEditUploading, setImageEditUploading] = useState(false);
+  const [imageEditSaving, setImageEditSaving] = useState(false);
+
   // Custom blocks state
   const [blocks, setBlocks] = useState<ArticleBlock[]>([
     { id: 'init-0', type: 'text', value: '' }
   ]);
   const [activeTab, setActiveTab] = useState<'edit' | 'preview'>('edit');
+
+  // Internal link picker: blockId của khối text đang mở trình chọn link nội bộ
+  const [linkPickerBlock, setLinkPickerBlock] = useState<string | null>(null);
+  const [linkSearch, setLinkSearch] = useState('');
 
   const fetchPosts = async () => {
     setLoading(true);
@@ -77,10 +125,16 @@ export default function CMSBlogManager() {
       querySnapshot.forEach((doc) => {
         const data = doc.data();
         let category: 'TẬP LUYỆN' | 'MASSAGE' | 'PHỤC HỒI' = 'TẬP LUYỆN';
-        let author = 'Đội ngũ chuyên gia Active Fox';
+        let author = 'Đội ngũ chuyên môn Active Fox';
         let authorRole = 'Tham vấn y sinh thể thao';
         let date = new Date().toLocaleDateString('vi-VN');
         let readTime = '5 phút đọc';
+
+        let coverImgAlt = '';
+        let coverImgCaption = '';
+        let coverImgSource = '';
+        let metaTitle = '';
+        let metaDesc = '';
 
         try {
           if (data.subtitle) {
@@ -88,6 +142,8 @@ export default function CMSBlogManager() {
             if (meta.category) category = meta.category;
             if (meta.author) author = meta.author;
             if (meta.authorRole) authorRole = meta.authorRole;
+            if (meta.mt) metaTitle = meta.mt;
+            if (meta.md) metaDesc = meta.md;
           }
         } catch (e) {
           console.error("Failed to parse subtitle JSON for blog slug:", doc.id, e);
@@ -98,6 +154,9 @@ export default function CMSBlogManager() {
             const timeline: BlogTimeline = JSON.parse(data.mediaUrl2);
             if (timeline.date) date = timeline.date;
             if (timeline.readTime) readTime = timeline.readTime;
+            if (timeline.coverImgAlt) coverImgAlt = timeline.coverImgAlt;
+            if (timeline.coverImgCaption) coverImgCaption = timeline.coverImgCaption;
+            if (timeline.coverImgSource) coverImgSource = timeline.coverImgSource;
           }
         } catch (e) {
           console.error("Failed to parse mediaUrl2 JSON for blog slug:", doc.id, e);
@@ -111,9 +170,14 @@ export default function CMSBlogManager() {
           readTime,
           excerpt: data.description || '',
           coverImg: data.mediaUrl || '',
+          coverImgAlt,
+          coverImgCaption,
+          coverImgSource,
           author,
           authorRole,
-          content: data.content || ''
+          content: data.content || '',
+          metaTitle,
+          metaDesc
         });
       });
 
@@ -140,9 +204,14 @@ export default function CMSBlogManager() {
     setReadTime('5 phút đọc');
     setExcerpt('');
     setCoverImg('https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80');
-    setAuthor('Đội ngũ chuyên gia Active Fox');
+    setCoverImgAlt('');
+    setCoverImgCaption('');
+    setCoverImgSource('');
+    setAuthor('Đội ngũ chuyên môn Active Fox');
     setAuthorRole('Tham vấn y sinh thể thao');
-    
+    setMetaTitle('');
+    setMetaDesc('');
+
     // Default blocks for new post
     setBlocks([
       { id: 'block-0', type: 'text', value: '' }
@@ -162,8 +231,13 @@ export default function CMSBlogManager() {
     setReadTime(post.readTime);
     setExcerpt(post.excerpt);
     setCoverImg(post.coverImg);
+    setCoverImgAlt(post.coverImgAlt || '');
+    setCoverImgCaption(post.coverImgCaption || '');
+    setCoverImgSource(post.coverImgSource || '');
     setAuthor(post.author);
     setAuthorRole(post.authorRole);
+    setMetaTitle(post.metaTitle || '');
+    setMetaDesc(post.metaDesc || '');
 
     // Attempt block array deserialization from content
     try {
@@ -198,16 +272,95 @@ export default function CMSBlogManager() {
     }
   };
 
+  // Import các bài viết có sẵn (đang hardcode trong code) vào Firestore để quản lý.
+  // Chỉ ghi metadata (content rỗng) — thân bài vẫn render từ JSX gốc cho tới khi
+  // được biên tập trong CMS. Không ghi đè bài đã tồn tại.
+  const [importing, setImporting] = useState(false);
+  const handleImportLegacy = async () => {
+    if (!window.confirm(`Nhập ${mockPosts.length} bài viết có sẵn vào CMS?\n\nBài đã có trong CMS sẽ được GIỮ NGUYÊN (không ghi đè). Nội dung thân bài giữ như hiện tại, bạn có thể chỉnh ảnh/tiêu đề/excerpt ngay sau khi nhập.`)) return;
+    setImporting(true);
+    setError(null);
+    try {
+      const existing = new Set(posts.map(p => p.slug));
+      // Đảm bảo trang 'blog' tồn tại
+      await setDoc(doc(db, 'pages', 'blog'), {
+        title: 'Active Fox Blog', path: '/blog', updatedAt: Date.now()
+      }, { merge: true });
+
+      let imported = 0;
+      let skipped = 0;
+      for (const mp of mockPosts) {
+        if (existing.has(mp.slug)) { skipped++; continue; }
+        const subtitleJSON = JSON.stringify({ category: mp.category, author: mp.author, authorRole: mp.authorRole });
+        const mediaUrl2JSON = JSON.stringify({ date: mp.date, readTime: mp.readTime });
+        await setDoc(doc(db, 'pages', 'blog', 'blocks', mp.slug), {
+          name: mp.slug,
+          title: mp.title,
+          description: mp.excerpt,
+          content: '', // rỗng → thân bài vẫn render từ JSX gốc cho tới khi soạn lại
+          mediaUrl: mp.coverImg,
+          subtitle: subtitleJSON,
+          mediaUrl2: mediaUrl2JSON,
+          updatedAt: Date.now()
+        }, { merge: true });
+        imported++;
+      }
+      setSuccess(`Nhập xong: ${imported} bài mới, ${skipped} bài đã có (giữ nguyên).`);
+      setTimeout(() => setSuccess(null), 5000);
+      await fetchPosts();
+    } catch (e) {
+      console.error('Error importing legacy posts:', e);
+      setError('Không thể nhập bài viết. Chi tiết: ' + (e instanceof Error ? e.message : String(e)));
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  // Mở trình đổi ảnh bìa nhanh cho 1 bài viết hiện có
+  const openImageEditor = (post: DynamicPost) => {
+    setImageEditPost(post);
+    setImageEditUrl(post.coverImg);
+    setError(null);
+  };
+
+  // Lưu nhanh ảnh bìa mới (chỉ cập nhật field mediaUrl, không đụng nội dung bài)
+  const handleQuickCoverSave = async () => {
+    if (!imageEditPost) return;
+    if (!imageEditUrl.trim()) {
+      setError('Vui lòng chọn hoặc dán ảnh bìa trước khi lưu.');
+      return;
+    }
+    setImageEditSaving(true);
+    setError(null);
+    try {
+      await setDoc(
+        doc(db, 'pages', 'blog', 'blocks', imageEditPost.slug),
+        { mediaUrl: imageEditUrl.trim(), updatedAt: Date.now() },
+        { merge: true }
+      );
+      setSuccess('Đã cập nhật ảnh bìa thành công!');
+      setTimeout(() => setSuccess(null), 3000);
+      setImageEditPost(null);
+      await fetchPosts();
+    } catch (e) {
+      console.error('Error updating cover image:', e);
+      setError('Không thể cập nhật ảnh bìa. Chi tiết: ' + (e instanceof Error ? e.message : String(e)));
+    } finally {
+      setImageEditSaving(false);
+    }
+  };
+
   // Block management helper functions
-  const addBlock = (type: 'text' | 'image' | 'heading' | 'quote', index: number) => {
+  const addBlock = (type: 'text' | 'image' | 'heading' | 'quote' | 'card_grid' | 'faq' | 'tldr', index: number) => {
     const newBlock: ArticleBlock = {
       id: `block-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       type,
-      value: '',
+      value: type === 'card_grid' ? JSON.stringify([{ title: '', description: '' }]) : '',
       headingType: type === 'heading' ? 'h2' : undefined,
       alignment: type === 'image' ? 'center' : undefined,
       width: type === 'image' ? 'full' : undefined,
-      caption: type === 'image' ? '' : undefined
+      caption: type === 'image' ? '' : undefined,
+      answer: type === 'faq' ? '' : undefined
     };
 
     setBlocks(prev => {
@@ -256,11 +409,88 @@ export default function CMSBlogManager() {
     }));
   };
 
+  // Chèn link nội bộ tại vị trí con trỏ trong khối text. Nếu đang bôi đen chữ thì
+  // dùng chữ đó làm anchor text; nếu không thì dùng nhãn trang/tiêu đề bài viết.
+  const insertInternalLink = (blockId: string, label: string, path: string) => {
+    const ta = document.getElementById(`ta-${blockId}`) as HTMLTextAreaElement | null;
+    setBlocks(prev => prev.map(b => {
+      if (b.id !== blockId) return b;
+      let start = b.value.length;
+      let end = b.value.length;
+      if (ta && typeof ta.selectionStart === 'number') {
+        start = ta.selectionStart;
+        end = ta.selectionEnd;
+      }
+      const selected = b.value.slice(start, end).trim();
+      const anchor = selected || label;
+      const md = `[${anchor}](${path})`;
+      return { ...b, value: b.value.slice(0, start) + md + b.value.slice(end) };
+    }));
+    setLinkPickerBlock(null);
+    setLinkSearch('');
+  };
+
   // Core Image Upload Utility (Firebase Storage + Highly Compressed Base64 Fallback)
   const uploadImageFile = async (file: File): Promise<string> => {
+    let processedFile: File | Blob = file;
+
+    // Client-side auto-optimization: resize to 1920x1080 and compress to jpeg < 180kb
+    if (autoOptimizeImages) {
+      try {
+        processedFile = await new Promise<Blob>((resolve) => {
+          const reader = new FileReader();
+          reader.readAsDataURL(file);
+          reader.onload = (event) => {
+            const img = new Image();
+            img.src = event.target?.result as string;
+            img.onload = () => {
+              const canvas = document.createElement('canvas');
+              const targetWidth = 1920;
+              const targetHeight = 1080;
+              canvas.width = targetWidth;
+              canvas.height = targetHeight;
+              const ctx = canvas.getContext('2d');
+              if (!ctx) {
+                resolve(file);
+                return;
+              }
+
+              // Fit and center crop to 16:9 ratio
+              const imgRatio = img.width / img.height;
+              const targetRatio = targetWidth / targetHeight;
+              let sx = 0, sy = 0, sWidth = img.width, sHeight = img.height;
+
+              if (imgRatio > targetRatio) {
+                sWidth = img.height * targetRatio;
+                sx = (img.width - sWidth) / 2;
+              } else {
+                sHeight = img.width / targetRatio;
+                sy = (img.height - sHeight) / 2;
+              }
+
+              ctx.drawImage(img, sx, sy, sWidth, sHeight, 0, 0, targetWidth, targetHeight);
+
+              // Compress as JPEG with 0.82 quality to target < 180KB
+              canvas.toBlob((blob) => {
+                if (blob) {
+                  resolve(blob);
+                } else {
+                  resolve(file);
+                }
+              }, 'image/jpeg', 0.82);
+            };
+            img.onerror = () => resolve(file);
+          };
+          reader.onerror = () => resolve(file);
+        });
+      } catch (e) {
+        console.warn("Client-side image processing failed, uploading original file:", e);
+      }
+    }
+
     try {
       const fileRef = ref(storage, `blog-images/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9.]/g, '_')}`);
-      const snapshot = await uploadBytes(fileRef, file);
+      const snapshot = await uploadBytes(fileRef, processedFile);
       const downloadURL = await getDownloadURL(snapshot.ref);
       return downloadURL;
     } catch (storageError) {
@@ -268,36 +498,9 @@ export default function CMSBlogManager() {
       
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
-        reader.readAsDataURL(file);
+        reader.readAsDataURL(processedFile);
         reader.onload = (event) => {
-          const img = new Image();
-          img.src = event.target?.result as string;
-          img.onload = () => {
-            const canvas = document.createElement('canvas');
-            const MAX_WIDTH = 800;
-            let width = img.width;
-            let height = img.height;
-
-            if (width > MAX_WIDTH) {
-              height = Math.round((height * MAX_WIDTH) / width);
-              width = MAX_WIDTH;
-            }
-
-            canvas.width = width;
-            canvas.height = height;
-
-            const ctx = canvas.getContext('2d');
-            if (!ctx) {
-              reject(new Error("Could not get canvas context"));
-              return;
-            }
-
-            ctx.drawImage(img, 0, 0, width, height);
-            // Compress as JPEG with 0.6 quality (creates a very small image ~20-40KB)
-            const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.6);
-            resolve(compressedDataUrl);
-          };
-          img.onerror = (err) => reject(err);
+          resolve(event.target?.result as string);
         };
         reader.onerror = (err) => reject(err);
       });
@@ -317,16 +520,22 @@ export default function CMSBlogManager() {
     setSuccess(null);
 
     try {
-      // Package metadata into JSON strings
+      // Package metadata into JSON strings.
+      // Lưu ý: Firestore rules giới hạn subtitle ≤ 500 ký tự nên mt/md bị cắt cứng.
       const subtitleJSON = JSON.stringify({
         category,
         author,
-        authorRole
+        authorRole,
+        ...(metaTitle.trim() ? { mt: metaTitle.trim().slice(0, 70) } : {}),
+        ...(metaDesc.trim() ? { md: metaDesc.trim().slice(0, 170) } : {})
       });
 
       const mediaUrl2JSON = JSON.stringify({
         date,
-        readTime
+        readTime,
+        coverImgAlt: coverImgAlt.trim(),
+        coverImgCaption: coverImgCaption.trim(),
+        coverImgSource: coverImgSource.trim()
       });
 
       // Filter and clean block fields before saving
@@ -337,7 +546,10 @@ export default function CMSBlogManager() {
           cleaned.alignment = b.alignment;
           cleaned.width = b.width;
           cleaned.caption = b.caption?.trim();
+          cleaned.altText = b.altText?.trim();
+          cleaned.imageSource = b.imageSource?.trim();
         }
+        if (b.type === 'faq') cleaned.answer = b.answer?.trim();
         return cleaned;
       });
 
@@ -413,6 +625,32 @@ export default function CMSBlogManager() {
           >
             <Quote className="w-3.5 h-3.5" /> + Trích dẫn
           </button>
+          <span className="text-white/10">|</span>
+          <button
+            type="button"
+            onClick={() => addBlock('card_grid', index)}
+            className="flex items-center gap-1.5 text-[9px] font-monument uppercase tracking-widest text-neutral-300 hover:text-brand-orange transition-colors"
+          >
+            <Grid className="w-3.5 h-3.5" /> + Khối Hộp (Grid)
+          </button>
+          <span className="text-white/10">|</span>
+          <button
+            type="button"
+            onClick={() => addBlock('faq', index)}
+            className="flex items-center gap-1.5 text-[9px] font-monument uppercase tracking-widest text-emerald-400 hover:text-emerald-300 transition-colors"
+            title="Khối Hỏi–Đáp: tự sinh FAQPage schema để AI (ChatGPT, Google AI) trích dẫn"
+          >
+            <HelpCircle className="w-3.5 h-3.5" /> + Hỏi–Đáp
+          </button>
+          <span className="text-white/10">|</span>
+          <button
+            type="button"
+            onClick={() => addBlock('tldr', index)}
+            className="flex items-center gap-1.5 text-[9px] font-monument uppercase tracking-widest text-emerald-400 hover:text-emerald-300 transition-colors"
+            title="Khối TL;DR: tóm tắt ngắn đầu bài — AI ưu tiên trích phần này"
+          >
+            <Sparkles className="w-3.5 h-3.5" /> + TL;DR
+          </button>
         </div>
       </div>
     </div>
@@ -443,6 +681,22 @@ export default function CMSBlogManager() {
                   {block.value || 'Lời trích dẫn truyền cảm hứng hoặc lời khuyên chuyên môn.'}
                 </blockquote>
               );
+            case 'tldr':
+              return (
+                <div key={block.id} className="my-8 bg-[#f0f7f4] border border-emerald-200/70 rounded-2xl p-6">
+                  <span className="text-[10px] font-monument uppercase tracking-widest text-emerald-700 block mb-2">Tóm tắt nhanh</span>
+                  <p className="text-neutral-600 font-sans text-sm md:text-base leading-relaxed m-0">{block.value || 'Nội dung tóm tắt TL;DR...'}</p>
+                </div>
+              );
+            case 'faq':
+              return (
+                <div key={block.id} className="my-6 border border-neutral-200/70 rounded-2xl p-6 bg-white">
+                  <h3 className="text-base md:text-lg font-bold text-[#2c1d11] font-sans m-0 mb-2 flex items-start gap-2">
+                    <span className="text-[#bd7a58]">Q.</span> {block.value || 'Câu hỏi...'}
+                  </h3>
+                  <p className="text-neutral-500 font-sans font-light text-sm md:text-base leading-relaxed m-0 pl-6">{block.answer || 'Câu trả lời...'}</p>
+                </div>
+              );
             case 'image':
               const alignment = block.alignment || 'center';
               const width = block.width || 'full';
@@ -469,6 +723,33 @@ export default function CMSBlogManager() {
                       {block.caption}
                     </p>
                   )}
+                </div>
+              );
+            case 'card_grid':
+              let items: { title: string; description: string }[] = [];
+              try {
+                items = JSON.parse(block.value || '[]');
+              } catch (_) {}
+              if (!Array.isArray(items)) items = [];
+              if (items.length === 0) {
+                return (
+                  <div key={block.id} className="my-8 p-6 border border-dashed border-neutral-300 rounded-2xl text-center text-xs text-neutral-400 font-sans">
+                    Khối Hộp Grid trống...
+                  </div>
+                );
+              }
+              return (
+                <div key={block.id} className="grid grid-cols-1 md:grid-cols-2 gap-6 my-8 text-left">
+                  {items.map((item, idx) => {
+                    const num = String(idx + 1).padStart(2, '0');
+                    return (
+                      <div key={idx} className="p-6 bg-white border border-neutral-200/60 rounded-2xl shadow-sm">
+                        <span className="w-10 h-10 rounded-full bg-orange-50 text-brand-orange flex items-center justify-center font-bold text-lg mb-4">{num}</span>
+                        <h4 className="font-bold text-[#2c1d11] mb-2 font-sans">{item.title || 'Tiêu đề thẻ'}</h4>
+                        <p className="text-xs text-neutral-500 font-sans leading-relaxed">{item.description || 'Mô tả nội dung thẻ...'}</p>
+                      </div>
+                    );
+                  })}
                 </div>
               );
             default: // text block
@@ -510,6 +791,128 @@ export default function CMSBlogManager() {
         </div>
       )}
 
+      {/* Modal đổi ảnh bìa nhanh cho bài viết hiện có */}
+      {imageEditPost && (
+        <div
+          className="fixed inset-0 z-[998] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm font-sans"
+          onClick={() => !imageEditSaving && !imageEditUploading && setImageEditPost(null)}
+        >
+          <div
+            className="w-full max-w-lg bg-neutral-900 border border-white/10 rounded-2xl shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-black/40">
+              <h3 className="font-monument uppercase tracking-widest text-sm flex items-center gap-2">
+                <ImageIcon className="w-4 h-4 text-amber-400" /> Đổi ảnh bìa
+              </h3>
+              <button
+                type="button"
+                onClick={() => setImageEditPost(null)}
+                disabled={imageEditSaving || imageEditUploading}
+                className="text-neutral-500 hover:text-white transition-colors disabled:opacity-40"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-5">
+              <p className="text-xs text-neutral-400">
+                Bài viết: <span className="text-white font-bold">{imageEditPost.title}</span>
+              </p>
+
+              {/* Dropzone tải ảnh */}
+              <div className="relative group border border-dashed border-white/10 hover:border-amber-400/40 rounded-xl overflow-hidden bg-black/40 transition-colors p-4 flex flex-col items-center justify-center text-center cursor-pointer min-h-[150px]">
+                <input
+                  type="file"
+                  accept="image/*"
+                  disabled={imageEditUploading || imageEditSaving}
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    setImageEditUploading(true);
+                    setError(null);
+                    try {
+                      const url = await uploadImageFile(file);
+                      setImageEditUrl(url);
+                    } catch (err) {
+                      console.error('Quick cover upload failed:', err);
+                      setError('Không thể tải ảnh lên. Chi tiết: ' + (err instanceof Error ? err.message : String(err)));
+                    } finally {
+                      setImageEditUploading(false);
+                    }
+                  }}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10 disabled:cursor-not-allowed"
+                />
+                {imageEditUploading ? (
+                  <div className="flex flex-col items-center gap-2 text-amber-400">
+                    <Loader2 className="w-6 h-6 animate-spin" />
+                    <span className="text-[10px] uppercase tracking-wider font-bold">Đang tải ảnh...</span>
+                  </div>
+                ) : imageEditUrl ? (
+                  <div className="relative w-full aspect-[16/9] bg-neutral-950 overflow-hidden rounded-lg">
+                    <img src={imageEditUrl} alt="Ảnh bìa mới" className="w-full h-full object-cover" />
+                    <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5 text-white">
+                      <Upload className="w-5 h-5 text-amber-400 animate-bounce" />
+                      <span className="text-[10px] uppercase tracking-wider font-bold">Đổi ảnh khác</span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center gap-2 py-2">
+                    <div className="p-3 rounded-full bg-white/5 group-hover:bg-amber-400/10 transition-all">
+                      <Upload className="w-5 h-5 text-neutral-400 group-hover:text-amber-400" />
+                    </div>
+                    <p className="text-[11px] text-neutral-300 font-bold uppercase tracking-wider">Tải ảnh bìa mới</p>
+                    <p className="text-[9px] text-neutral-500">Kéo thả hoặc click để chọn ảnh</p>
+                  </div>
+                )}
+              </div>
+
+              {/* URL nhập tay */}
+              <div className="space-y-1">
+                <span className="text-[9px] text-neutral-500 uppercase tracking-widest block font-bold">Hoặc dán liên kết URL ảnh</span>
+                <input
+                  type="text"
+                  value={imageEditUrl}
+                  onChange={(e) => setImageEditUrl(e.target.value)}
+                  placeholder="https://images.unsplash.com/photo-..."
+                  className="w-full bg-black border border-white/10 px-4 py-2.5 text-white focus:outline-none focus:border-amber-400 transition-colors text-xs font-mono rounded-lg"
+                />
+              </div>
+
+              {HIDE_BLOG_IMAGES && (
+                <div className="flex gap-2.5 items-start p-3 bg-amber-500/10 border border-amber-500/30 text-amber-300/90 text-[11px] rounded-xl leading-relaxed">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>
+                    Ảnh blog đang được <b>tạm ẩn toàn site</b>. Ảnh mới sẽ lưu nhưng chưa hiện ra cho khách
+                    cho tới khi bật lại hiển thị ảnh (đổi <code className="bg-black/40 px-1 rounded">HIDE_BLOG_IMAGES</code> = false).
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-3 px-6 py-4 border-t border-white/10 bg-black/40">
+              <button
+                type="button"
+                onClick={() => setImageEditPost(null)}
+                disabled={imageEditSaving || imageEditUploading}
+                className="px-5 py-2.5 text-xs font-monument tracking-widest uppercase text-neutral-400 hover:text-white transition-colors disabled:opacity-40"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                onClick={handleQuickCoverSave}
+                disabled={imageEditSaving || imageEditUploading}
+                className="flex items-center gap-2 bg-amber-500 hover:bg-white hover:text-black text-white px-6 py-2.5 text-xs font-monument tracking-widest uppercase transition-all rounded-full disabled:opacity-50"
+              >
+                {imageEditSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                {imageEditSaving ? 'Đang lưu...' : 'Lưu ảnh bìa'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {!isEditing ? (
         <>
           <div className="mb-12 border-b border-white/10 pb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -517,12 +920,23 @@ export default function CMSBlogManager() {
               <h2 className="text-3xl font-monument uppercase tracking-wider mb-2">Quản Lý Bài Viết</h2>
               <p className="text-neutral-400 text-sm font-sans">Đăng tải và chỉnh sửa các bài viết chuẩn SEO cho Active Fox Blog.</p>
             </div>
-            <button
-              onClick={handleCreateNew}
-              className="flex items-center gap-2 bg-brand-orange hover:bg-white hover:text-black text-white px-6 py-3.5 text-xs font-monument tracking-widest uppercase transition-all rounded-full"
-            >
-              <Plus className="w-4 h-4" /> Viết Bài Mới
-            </button>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={handleImportLegacy}
+                disabled={importing}
+                className="flex items-center gap-2 bg-neutral-800 hover:bg-white hover:text-black text-neutral-200 px-5 py-3.5 text-xs font-monument tracking-widest uppercase transition-all rounded-full border border-white/10 disabled:opacity-50"
+                title="Nhập các bài viết có sẵn (đang hiển thị trên web) vào CMS để quản lý"
+              >
+                {importing ? <Loader2 className="w-4 h-4 animate-spin" /> : <DownloadCloud className="w-4 h-4" />}
+                {importing ? 'Đang nhập...' : 'Nhập bài có sẵn'}
+              </button>
+              <button
+                onClick={handleCreateNew}
+                className="flex items-center gap-2 bg-brand-orange hover:bg-white hover:text-black text-white px-6 py-3.5 text-xs font-monument tracking-widest uppercase transition-all rounded-full"
+              >
+                <Plus className="w-4 h-4" /> Viết Bài Mới
+              </button>
+            </div>
           </div>
 
           <div className="bg-neutral-900 border border-white/10 rounded-2xl overflow-hidden">
@@ -571,9 +985,16 @@ export default function CMSBlogManager() {
                         <td className="p-4 pr-6 text-right">
                           <div className="flex justify-end gap-2">
                             <button
+                              onClick={() => openImageEditor(post)}
+                              className="p-2.5 bg-neutral-800 hover:bg-amber-500 text-neutral-300 hover:text-white rounded-lg transition-colors"
+                              title="Đổi ảnh bìa nhanh"
+                            >
+                              <ImageIcon className="w-4 h-4" />
+                            </button>
+                            <button
                               onClick={() => handleEdit(post)}
                               className="p-2.5 bg-neutral-800 hover:bg-brand-orange text-neutral-300 hover:text-white rounded-lg transition-colors"
-                              title="Sửa bài viết"
+                              title="Sửa toàn bộ bài viết"
                             >
                               <Edit className="w-4 h-4" />
                             </button>
@@ -713,13 +1134,19 @@ export default function CMSBlogManager() {
                                   block.type === 'heading' ? 'bg-blue-500/20 text-blue-400' :
                                   block.type === 'image' ? 'bg-amber-500/20 text-amber-400' :
                                   block.type === 'quote' ? 'bg-purple-500/20 text-purple-400' :
+                                  block.type === 'card_grid' ? 'bg-emerald-500/20 text-emerald-400' :
+                                  block.type === 'faq' ? 'bg-teal-500/20 text-teal-300' :
+                                  block.type === 'tldr' ? 'bg-cyan-500/20 text-cyan-300' :
                                   'bg-neutral-800 text-neutral-300'
                                 }`}>
                                   {block.type === 'heading' && <Heading className="w-3 h-3" />}
                                   {block.type === 'image' && <ImageIcon className="w-3 h-3" />}
                                   {block.type === 'quote' && <Quote className="w-3 h-3" />}
                                   {block.type === 'text' && <Type className="w-3 h-3" />}
-                                  {block.type === 'heading' ? `Tiêu đề ${block.headingType || 'h2'}` : block.type === 'image' ? 'Hình ảnh' : block.type === 'quote' ? 'Trích dẫn' : 'Văn bản'}
+                                  {block.type === 'card_grid' && <Grid className="w-3 h-3" />}
+                                  {block.type === 'faq' && <HelpCircle className="w-3 h-3" />}
+                                  {block.type === 'tldr' && <Sparkles className="w-3 h-3" />}
+                                  {block.type === 'heading' ? `Tiêu đề ${block.headingType || 'h2'}` : block.type === 'image' ? 'Hình ảnh' : block.type === 'quote' ? 'Trích dẫn' : block.type === 'card_grid' ? 'Khối Hộp (Grid)' : block.type === 'faq' ? 'Hỏi–Đáp (GEO)' : block.type === 'tldr' ? 'TL;DR (GEO)' : 'Văn bản'}
                                 </span>
                               </div>
                               
@@ -759,7 +1186,7 @@ export default function CMSBlogManager() {
                               {block.type === 'text' && (
                                 <div className="space-y-2">
                                   {/* Text Editor Toolbar */}
-                                  <div className="flex items-center gap-1.5 bg-neutral-950 px-3 py-1.5 border border-white/5 rounded-lg text-neutral-400">
+                                  <div className="relative flex items-center gap-1.5 bg-neutral-950 px-3 py-1.5 border border-white/5 rounded-lg text-neutral-400">
                                     <button
                                       type="button"
                                       onClick={() => handleShortcutInsert(block.id, '**Chữ đậm**')}
@@ -780,9 +1207,24 @@ export default function CMSBlogManager() {
                                       type="button"
                                       onClick={() => handleShortcutInsert(block.id, '[Mô tả link](https://...)')}
                                       className="p-1 hover:bg-neutral-800 hover:text-white rounded transition-colors"
-                                      title="Chèn link liên kết"
+                                      title="Chèn link ngoài (mở tab mới)"
                                     >
                                       <LinkIcon className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setLinkPickerBlock(prev => prev === block.id ? null : block.id);
+                                        setLinkSearch('');
+                                      }}
+                                      className={`flex items-center gap-1 px-1.5 py-1 rounded transition-colors text-[9px] font-bold uppercase tracking-wider ${
+                                        linkPickerBlock === block.id
+                                          ? 'bg-brand-orange/20 text-brand-orange'
+                                          : 'hover:bg-neutral-800 hover:text-white'
+                                      }`}
+                                      title="Chèn link nội bộ (bài viết / trang dịch vụ)"
+                                    >
+                                      <Link2 className="w-3.5 h-3.5" /> Nội bộ
                                     </button>
                                     <span className="text-white/10 font-light">|</span>
                                     <button
@@ -793,8 +1235,75 @@ export default function CMSBlogManager() {
                                     >
                                       <List className="w-3.5 h-3.5" />
                                     </button>
+
+                                    {/* Internal link picker dropdown */}
+                                    {linkPickerBlock === block.id && (
+                                      <div className="absolute top-full left-0 mt-2 w-[340px] max-w-[90vw] bg-neutral-900 border border-brand-orange/30 rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.6)] z-30 overflow-hidden">
+                                        <div className="flex items-center justify-between px-3 py-2 border-b border-white/10 bg-black/40">
+                                          <span className="text-[10px] font-monument uppercase tracking-widest text-brand-orange">Chèn link nội bộ</span>
+                                          <button
+                                            type="button"
+                                            onClick={() => setLinkPickerBlock(null)}
+                                            className="text-neutral-500 hover:text-white transition-colors"
+                                          >
+                                            <X className="w-3.5 h-3.5" />
+                                          </button>
+                                        </div>
+                                        <div className="p-2 border-b border-white/5">
+                                          <div className="flex items-center gap-2 bg-black border border-white/10 rounded-lg px-2.5 py-1.5">
+                                            <Search className="w-3.5 h-3.5 text-neutral-500 flex-shrink-0" />
+                                            <input
+                                              type="text"
+                                              autoFocus
+                                              value={linkSearch}
+                                              onChange={(e) => setLinkSearch(e.target.value)}
+                                              placeholder="Tìm bài viết hoặc trang..."
+                                              className="w-full bg-transparent text-xs text-white focus:outline-none font-sans"
+                                            />
+                                          </div>
+                                          <p className="text-[9px] text-neutral-500 mt-1.5 px-0.5 font-sans">
+                                            Mẹo: bôi đen chữ trước khi chọn để biến chữ đó thành link.
+                                          </p>
+                                        </div>
+                                        <div className="max-h-64 overflow-y-auto py-1">
+                                          {(() => {
+                                            const q = linkSearch.trim().toLowerCase();
+                                            const pageItems = INTERNAL_PAGES
+                                              .filter(p => !q || p.label.toLowerCase().includes(q) || p.path.includes(q))
+                                              .map(p => ({ key: `page-${p.path}`, label: p.label, path: p.path, kind: 'Trang' }));
+                                            const postItems = posts
+                                              .filter(p => p.slug !== slug)
+                                              .filter(p => !q || p.title.toLowerCase().includes(q) || p.slug.includes(q))
+                                              .map(p => ({ key: `post-${p.slug}`, label: p.title, path: `/blog/${p.slug}`, kind: 'Bài viết' }));
+                                            const items = [...pageItems, ...postItems];
+                                            if (items.length === 0) {
+                                              return <p className="px-3 py-4 text-center text-xs text-neutral-500 font-sans">Không tìm thấy kết quả.</p>;
+                                            }
+                                            return items.map(item => (
+                                              <button
+                                                key={item.key}
+                                                type="button"
+                                                onClick={() => insertInternalLink(block.id, item.label, item.path)}
+                                                className="w-full text-left px-3 py-2 hover:bg-brand-orange/10 transition-colors group flex items-start gap-2"
+                                              >
+                                                <span className={`mt-0.5 text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded flex-shrink-0 ${
+                                                  item.kind === 'Bài viết' ? 'bg-orange-500/20 text-orange-400' : 'bg-blue-500/20 text-blue-400'
+                                                }`}>
+                                                  {item.kind}
+                                                </span>
+                                                <span className="min-w-0">
+                                                  <span className="block text-xs text-neutral-200 group-hover:text-white line-clamp-1 font-sans">{item.label}</span>
+                                                  <span className="block text-[9px] text-neutral-500 font-mono truncate">{item.path}</span>
+                                                </span>
+                                              </button>
+                                            ));
+                                          })()}
+                                        </div>
+                                      </div>
+                                    )}
                                   </div>
                                   <textarea
+                                    id={`ta-${block.id}`}
                                     rows={5}
                                     required
                                     value={block.value}
@@ -854,6 +1363,52 @@ export default function CMSBlogManager() {
                                   placeholder="Nhập câu trích dẫn hoặc chia sẻ tâm đắc của chuyên gia..."
                                   className="w-full bg-black border border-l-4 border-l-brand-orange border-white/10 px-4 py-3 text-white focus:outline-none focus:border-brand-orange transition-colors font-sans italic text-sm"
                                 />
+                              )}
+
+                              {block.type === 'faq' && (
+                                <div className="space-y-3">
+                                  <p className="text-[10px] text-teal-300/80 font-sans leading-relaxed">
+                                    Khối Hỏi–Đáp tự sinh <b>FAQPage schema</b> — giúp AI (ChatGPT, Google AI Overviews, Perplexity) trích dẫn bài viết. Trả lời trực tiếp, gọn 2-3 câu.
+                                  </p>
+                                  <div className="space-y-1">
+                                    <span className="text-[10px] text-neutral-400 uppercase tracking-widest block font-bold">Câu hỏi</span>
+                                    <input
+                                      type="text"
+                                      required
+                                      value={block.value}
+                                      onChange={(e) => updateBlockValue(block.id, e.target.value)}
+                                      placeholder="Ví dụ: Đau cổ vai gáy bao lâu thì nên đi trị liệu?"
+                                      className="w-full bg-black border border-white/10 px-4 py-3 text-white focus:outline-none focus:border-teal-400 transition-colors font-sans text-sm font-bold"
+                                    />
+                                  </div>
+                                  <div className="space-y-1">
+                                    <span className="text-[10px] text-neutral-400 uppercase tracking-widest block font-bold">Câu trả lời (2-3 câu, đi thẳng vào đáp án)</span>
+                                    <textarea
+                                      rows={3}
+                                      required
+                                      value={block.answer || ''}
+                                      onChange={(e) => updateBlockValue(block.id, block.value, { answer: e.target.value })}
+                                      placeholder="Trả lời trực tiếp ngay câu đầu tiên. Sau đó bổ sung 1-2 câu ngữ cảnh nếu cần."
+                                      className="w-full bg-black border border-white/10 px-4 py-3 text-white focus:outline-none focus:border-teal-400 transition-colors font-sans text-sm resize-y"
+                                    />
+                                  </div>
+                                </div>
+                              )}
+
+                              {block.type === 'tldr' && (
+                                <div className="space-y-2">
+                                  <p className="text-[10px] text-cyan-300/80 font-sans leading-relaxed">
+                                    <b>TL;DR</b> — tóm tắt 2-4 câu đặt đầu bài. AI và người đọc lướt đều ưu tiên phần này. Nên đặt khối này ở vị trí #1.
+                                  </p>
+                                  <textarea
+                                    rows={4}
+                                    required
+                                    value={block.value}
+                                    onChange={(e) => updateBlockValue(block.id, e.target.value)}
+                                    placeholder="Tóm tắt: bài này trả lời câu hỏi gì, kết luận chính là gì, con số quan trọng nhất..."
+                                    className="w-full bg-black border border-l-4 border-l-cyan-400 border-white/10 px-4 py-3 text-white focus:outline-none focus:border-cyan-400 transition-colors font-sans text-sm resize-y"
+                                  />
+                                </div>
                               )}
 
                               {block.type === 'image' && (
@@ -997,8 +1552,32 @@ export default function CMSBlogManager() {
                                       value={block.caption || ''}
                                       onChange={(e) => updateBlockValue(block.id, block.value, { caption: e.target.value })}
                                       placeholder="Hình 1: Chuyên gia bóc tách màng cơ IASTM tại Sala..."
-                                      className="w-full bg-black border border-white/10 px-4 py-2 text-white focus:outline-none focus:border-brand-orange transition-colors text-xs font-sans"
+                                      className="w-full bg-black border border-white/10 px-4 py-2 text-white focus:outline-none focus:border-brand-orange transition-colors text-xs font-sans rounded-lg"
                                     />
+                                  </div>
+
+                                  {/* Alt text & Source */}
+                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div className="space-y-1">
+                                      <span className="text-[10px] text-neutral-400 uppercase tracking-widest block font-bold">Thẻ Alt của ảnh (SEO)</span>
+                                      <input
+                                        type="text"
+                                        value={block.altText || ''}
+                                        onChange={(e) => updateBlockValue(block.id, block.value, { altText: e.target.value })}
+                                        placeholder="Ví dụ: Giãn cơ vai gáy đúng tư thế"
+                                        className="w-full bg-black border border-white/10 px-4 py-2 text-white focus:outline-none focus:border-brand-orange transition-colors text-xs font-sans rounded-lg"
+                                      />
+                                    </div>
+                                    <div className="space-y-1">
+                                      <span className="text-[10px] text-neutral-400 uppercase tracking-widest block font-bold">Nguồn ảnh (Source)</span>
+                                      <input
+                                        type="text"
+                                        value={block.imageSource || ''}
+                                        onChange={(e) => updateBlockValue(block.id, block.value, { imageSource: e.target.value })}
+                                        placeholder="Ví dụ: Active Fox / Unsplash"
+                                        className="w-full bg-black border border-white/10 px-4 py-2 text-white focus:outline-none focus:border-brand-orange transition-colors text-xs font-sans rounded-lg"
+                                      />
+                                    </div>
                                   </div>
 
                                   {/* Visual preview */}
@@ -1007,6 +1586,85 @@ export default function CMSBlogManager() {
                                       <img src={block.value} alt="" className="w-full h-full object-cover" />
                                     </div>
                                   )}
+                                </div>
+                              )}
+
+                              {block.type === 'card_grid' && (
+                                <div className="space-y-4 text-left">
+                                  <span className="text-[10px] text-neutral-400 uppercase tracking-widest block font-bold">Danh sách thẻ thông tin (Grid 2 cột)</span>
+                                  {(() => {
+                                    let items: { title: string; description: string }[] = [];
+                                    try {
+                                      items = JSON.parse(block.value || '[]');
+                                    } catch (_) {}
+                                    if (!Array.isArray(items)) items = [];
+                                    
+                                    const updateItems = (newItems: any[]) => {
+                                      updateBlockValue(block.id, JSON.stringify(newItems));
+                                    };
+
+                                    return (
+                                      <div className="space-y-4">
+                                        {items.map((item, idx) => (
+                                          <div key={idx} className="bg-black/40 border border-white/10 p-4 rounded-xl space-y-3 relative">
+                                            <div className="flex justify-between items-center">
+                                              <span className="w-6 h-6 rounded-full bg-brand-orange/20 text-brand-orange flex items-center justify-center font-bold text-xs">
+                                                {String(idx + 1).padStart(2, '0')}
+                                              </span>
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  const copy = [...items];
+                                                  copy.splice(idx, 1);
+                                                  updateItems(copy);
+                                                }}
+                                                className="text-[10px] text-red-500 hover:text-red-400 font-bold uppercase tracking-wider transition-colors"
+                                              >
+                                                Xóa thẻ
+                                              </button>
+                                            </div>
+                                            <div className="space-y-1">
+                                              <label className="text-[9px] text-neutral-400 font-bold uppercase tracking-widest block">Tiêu đề thẻ</label>
+                                              <input
+                                                type="text"
+                                                value={item.title || ''}
+                                                onChange={(e) => {
+                                                  const copy = [...items];
+                                                  copy[idx] = { ...copy[idx], title: e.target.value };
+                                                  updateItems(copy);
+                                                }}
+                                                placeholder="Ví dụ: Giao bóng dưới thắt lưng..."
+                                                className="w-full bg-black border border-white/10 px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-orange rounded-lg"
+                                              />
+                                            </div>
+                                            <div className="space-y-1">
+                                              <label className="text-[9px] text-neutral-400 font-bold uppercase tracking-widest block">Mô tả thẻ</label>
+                                              <textarea
+                                                rows={2}
+                                                value={item.description || ''}
+                                                onChange={(e) => {
+                                                  const copy = [...items];
+                                                  copy[idx] = { ...copy[idx], description: e.target.value };
+                                                  updateItems(copy);
+                                                }}
+                                                placeholder="Ví dụ: Phát bóng phải đánh thấp hơn thắt lưng, chéo sân..."
+                                                className="w-full bg-black border border-white/10 px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-orange rounded-lg resize-y"
+                                              />
+                                            </div>
+                                          </div>
+                                        ))}
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            updateItems([...items, { title: '', description: '' }]);
+                                          }}
+                                          className="w-full py-2 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white border border-white/10 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors"
+                                        >
+                                          + Thêm thẻ mới
+                                        </button>
+                                      </div>
+                                    );
+                                  })()}
                                 </div>
                               )}
                             </div>
@@ -1129,6 +1787,54 @@ export default function CMSBlogManager() {
                       className="w-full bg-black/40 border border-white/10 px-3 py-2.5 text-xs text-white focus:outline-none focus:border-brand-orange transition-colors font-mono rounded-lg"
                     />
                   </div>
+
+                  {/* Toggle Image Optimization */}
+                  <div className="flex items-center gap-2 bg-black/40 border border-white/10 p-3 rounded-xl">
+                    <input
+                      type="checkbox"
+                      id="opt-img"
+                      checked={autoOptimizeImages}
+                      onChange={(e) => setAutoOptimizeImages(e.target.checked)}
+                      className="accent-brand-orange w-4 h-4 cursor-pointer"
+                    />
+                    <label htmlFor="opt-img" className="text-[10px] font-bold text-neutral-300 uppercase tracking-wider cursor-pointer select-none">
+                      Tối ưu ảnh (1920x1080px & Nén &lt; 180kb)
+                    </label>
+                  </div>
+
+                  {/* Cover Image SEO fields */}
+                  <div className="space-y-3 pt-2 border-t border-white/5">
+                    <div className="space-y-1">
+                      <span className="text-[9px] text-neutral-400 uppercase tracking-widest block font-bold">Thẻ Alt của ảnh bìa (SEO)</span>
+                      <input
+                        type="text"
+                        value={coverImgAlt}
+                        onChange={(e) => setCoverImgAlt(e.target.value)}
+                        placeholder="Ví dụ: Phong tap functional training Active Fox Sala"
+                        className="w-full bg-black/40 border border-white/10 px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-orange transition-colors rounded-lg"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[9px] text-neutral-400 uppercase tracking-widest block font-bold">Chú thích ảnh bìa (Caption)</span>
+                      <input
+                        type="text"
+                        value={coverImgCaption}
+                        onChange={(e) => setCoverImgCaption(e.target.value)}
+                        placeholder="Ví dụ: Trang thiet bi hien dai..."
+                        className="w-full bg-black/40 border border-white/10 px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-orange transition-colors rounded-lg"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[9px] text-neutral-400 uppercase tracking-widest block font-bold">Nguồn ảnh bìa (Source)</span>
+                      <input
+                        type="text"
+                        value={coverImgSource}
+                        onChange={(e) => setCoverImgSource(e.target.value)}
+                        placeholder="Ví dụ: Active Fox Media / Unsplash..."
+                        className="w-full bg-black/40 border border-white/10 px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-orange transition-colors rounded-lg"
+                      />
+                    </div>
+                  </div>
                 </div>
 
                 <div className="space-y-2">
@@ -1172,7 +1878,7 @@ export default function CMSBlogManager() {
                     required
                     value={author}
                     onChange={(e) => setAuthor(e.target.value)}
-                    placeholder="Đội ngũ chuyên gia Active Fox"
+                    placeholder="Đội ngũ chuyên môn Active Fox"
                     className="w-full bg-black border border-white/10 px-4 py-3 text-white focus:outline-none focus:border-brand-orange transition-colors"
                   />
                 </div>
@@ -1190,6 +1896,91 @@ export default function CMSBlogManager() {
                     className="w-full bg-black border border-white/10 px-4 py-3 text-white focus:outline-none focus:border-brand-orange transition-colors"
                   />
                 </div>
+              </div>
+
+              {/* SEO Meta (Google) */}
+              <div className="bg-neutral-900 border border-white/10 rounded-2xl p-6 space-y-6">
+                <h3 className="font-bold text-sm uppercase tracking-widest border-b border-white/5 pb-3 flex items-center gap-2">
+                  <Search className="w-4 h-4 text-brand-orange" /> SEO Meta (Google)
+                </h3>
+
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-neutral-400 uppercase tracking-widest flex justify-between">
+                    <span>Meta Title</span>
+                    <span className={`font-mono ${metaTitle.length > 60 ? 'text-red-400' : 'text-neutral-500'}`}>{metaTitle.length}/60</span>
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={70}
+                    value={metaTitle}
+                    onChange={(e) => setMetaTitle(e.target.value)}
+                    placeholder="Để trống = dùng tiêu đề bài viết"
+                    className="w-full bg-black border border-white/10 px-4 py-3 text-white focus:outline-none focus:border-brand-orange transition-colors text-sm"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-neutral-400 uppercase tracking-widest flex justify-between">
+                    <span>Meta Description</span>
+                    <span className={`font-mono ${metaDesc.length > 160 ? 'text-red-400' : 'text-neutral-500'}`}>{metaDesc.length}/160</span>
+                  </label>
+                  <textarea
+                    rows={3}
+                    maxLength={170}
+                    value={metaDesc}
+                    onChange={(e) => setMetaDesc(e.target.value)}
+                    placeholder="Để trống = dùng tóm tắt bài viết"
+                    className="w-full bg-black border border-white/10 px-4 py-3 text-white focus:outline-none focus:border-brand-orange transition-colors text-sm resize-y"
+                  />
+                </div>
+
+                {/* Google SERP preview */}
+                <div className="bg-white rounded-xl p-4">
+                  <p className="text-[#1a0dab] text-sm font-sans leading-snug line-clamp-1">{(metaTitle || title || 'Tiêu đề bài viết') + ' | Active Fox'}</p>
+                  <p className="text-[#006621] text-[11px] font-sans mt-0.5">activefox.vn › blog › {slug || 'duong-dan-bai-viet'}</p>
+                  <p className="text-[#545454] text-xs font-sans leading-snug mt-1 line-clamp-2">{metaDesc || excerpt || 'Mô tả bài viết sẽ hiện ở đây...'}</p>
+                </div>
+              </div>
+
+              {/* GEO Score real-time */}
+              <div className="bg-neutral-900 border border-white/10 rounded-2xl p-6 space-y-4">
+                <h3 className="font-bold text-sm uppercase tracking-widest border-b border-white/5 pb-3 flex items-center gap-2">
+                  <Gauge className="w-4 h-4 text-emerald-400" /> Điểm SEO / GEO
+                </h3>
+                {(() => {
+                  const checks: { ok: boolean; label: string }[] = [
+                    { ok: !!metaTitle.trim() && metaTitle.length <= 60, label: 'Meta title riêng (≤60 ký tự)' },
+                    { ok: !!metaDesc.trim() && metaDesc.length <= 160, label: 'Meta description riêng (≤160 ký tự)' },
+                    { ok: blocks.some(b => b.type === 'tldr' && b.value.trim()), label: 'Có khối TL;DR đầu bài' },
+                    { ok: blocks.filter(b => b.type === 'faq' && b.value.trim() && (b.answer || '').trim()).length >= 2, label: 'Có ≥ 2 khối Hỏi–Đáp (FAQ schema)' },
+                    { ok: blocks.some(b => b.type === 'heading' && b.headingType !== 'h3'), label: 'Có tiêu đề H2 phân đoạn' },
+                    { ok: blocks.filter(b => b.type === 'image').every(b => (b.altText || '').trim() !== '') && blocks.some(b => b.type === 'image'), label: 'Mọi ảnh trong bài có alt text' },
+                    { ok: !!coverImgAlt.trim(), label: 'Ảnh bìa có alt text' },
+                    { ok: blocks.some(b => b.type === 'text' && /\]\(\//.test(b.value)), label: 'Có internal link trong bài' },
+                  ];
+                  const passed = checks.filter(c => c.ok).length;
+                  const pct = Math.round((passed / checks.length) * 100);
+                  return (
+                    <>
+                      <div className="flex items-center gap-3">
+                        <div className="flex-grow h-2 bg-black rounded-full overflow-hidden">
+                          <div className={`h-full rounded-full transition-all ${pct >= 75 ? 'bg-emerald-500' : pct >= 50 ? 'bg-amber-500' : 'bg-red-500'}`} style={{ width: `${pct}%` }} />
+                        </div>
+                        <span className={`text-sm font-bold ${pct >= 75 ? 'text-emerald-400' : pct >= 50 ? 'text-amber-400' : 'text-red-400'}`}>{pct}</span>
+                      </div>
+                      <ul className="space-y-2">
+                        {checks.map((c, i) => (
+                          <li key={i} className={`flex items-start gap-2 text-xs font-sans ${c.ok ? 'text-neutral-300' : 'text-neutral-500'}`}>
+                            {c.ok
+                              ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0 mt-0.5" />
+                              : <AlertCircle className="w-3.5 h-3.5 text-neutral-600 flex-shrink-0 mt-0.5" />}
+                            {c.label}
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  );
+                })()}
               </div>
             </div>
           </div>

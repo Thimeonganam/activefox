@@ -15,13 +15,35 @@ export function useRegistration() {
   return ctx;
 }
 
+// Danh sách dịch vụ để khách chọn trong form đăng ký (khớp với menu "Dịch Vụ").
+const SERVICE_OPTIONS = [
+  "Group Training",
+  "Gym",
+  "Kid — NextGen Foundation",
+  "Phục hồi & Trị liệu",
+  "Tư vấn chung",
+];
+
+// Ánh xạ tên khoá/CTA (openModal("...")) sang 1 dịch vụ để chọn sẵn trong form.
+function mapCourseToService(course: string): string {
+  const c = (course || "").toLowerCase();
+  if (!c) return "";
+  if (/gym/.test(c)) return "Gym";
+  if (/massage|trị liệu|tri lieu|phục hồi|phuc hoi|recovery|indiba|ngâm|ice/.test(c)) return "Phục hồi & Trị liệu";
+  if (/next\s?gen|nextgen|foundation|kid|trẻ|tre em/.test(c)) return "Kid — NextGen Foundation";
+  if (/group|strength|run|khớp|khop|hybrid|hyrox|pickleball|lớp|lop/.test(c)) return "Group Training";
+  return "";
+}
+
 export function RegistrationProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
+  const [preselectService, setPreselectService] = useState("");
 
   const modalRef = useRef<HTMLDivElement>(null);
 
   const openModal = (course = "") => {
+    setPreselectService(mapCourseToService(course));
     setIsOpen(true);
     setStatus("idle");
   };
@@ -37,6 +59,7 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
     const data = {
       name: formData.get("name"),
       phone: formData.get("phone"),
+      service: formData.get("service") || "",
       timestamp: new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })
     };
 
@@ -159,13 +182,26 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
                                   placeholder="Họ và tên" 
                                   className="w-full border border-black/20 px-5 py-4 focus:outline-none focus:border-black text-base placeholder:text-black/40 transition-colors bg-transparent"
                                 />
-                                <input 
-                                  name="phone" 
-                                  type="tel" 
-                                  required 
-                                  placeholder="Số điện thoại" 
+                                <input
+                                  name="phone"
+                                  type="tel"
+                                  required
+                                  placeholder="Số điện thoại"
                                   className="w-full border border-black/20 px-5 py-4 focus:outline-none focus:border-black text-base placeholder:text-black/40 transition-colors bg-transparent"
                                 />
+                                <div className="relative">
+                                  <select
+                                    name="service"
+                                    defaultValue={preselectService}
+                                    className="w-full border border-black/20 px-5 py-4 pr-12 focus:outline-none focus:border-black text-base transition-colors bg-transparent appearance-none cursor-pointer text-black/80 [&:invalid]:text-black/40"
+                                  >
+                                    <option value="">Dịch vụ quan tâm (tuỳ chọn)</option>
+                                    {SERVICE_OPTIONS.map((s) => (
+                                      <option key={s} value={s}>{s}</option>
+                                    ))}
+                                  </select>
+                                  <svg className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 w-4 h-4 text-black/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                                </div>
                              </div>
 
                              {status === "error" && (

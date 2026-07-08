@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { SEO } from "./components/SEO";
+import { BlogImage } from "./components/BlogImage";
 import { Calendar, Clock, ArrowRight, User, Loader2 } from "lucide-react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
@@ -15,6 +16,7 @@ export interface BlogPostType {
   readTime: string;
   excerpt: string;
   coverImg: string;
+  coverImgAlt?: string;
   author: string;
   authorRole: string;
   featured?: boolean;
@@ -22,16 +24,27 @@ export interface BlogPostType {
 
 export const mockPosts: BlogPostType[] = [
   {
+    slug: "pickleball-la-gi-huong-dan-nguoi-moi",
+    title: "Pickleball là gì? Cẩm nang A-Z cho người mới chơi (luật, kỹ thuật, gear, sân TP.HCM)",
+    category: "TẬP LUYỆN",
+    date: "26/06/2026",
+    readTime: "9 phút đọc",
+    excerpt: "Pickleball đang là môn thể thao tăng trưởng nhanh nhất Việt Nam — nhưng người mới thường lúng túng từ luật chơi, cách chọn vợt, đến tìm sân và đối tác. Đội ngũ HLV Active Fox đúc kết cẩm nang đầy đủ giúp bạn vào sân tự tin chỉ sau 30 phút đọc.",
+    coverImg: "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80",
+    author: "Đội ngũ chuyên môn Active Fox",
+    authorRole: "Huấn luyện Thể chất & Pickleball Active Fox",
+    featured: true
+  },
+  {
     slug: "chan-thuong-pickleball-va-bai-tap-bo-tro",
     title: "Chấn thương thường gặp khi chơi Pickleball và cách phòng tránh bằng bài tập bổ trợ",
     category: "TẬP LUYỆN",
     date: "22/05/2026",
     readTime: "5 phút đọc",
     excerpt: "Cơn sốt Pickleball đang bùng nổ, kéo theo tỷ lệ chấn thương dây chằng gối và cổ tay gia tăng. Hãy cùng các chuyên gia thể chất tại Active Fox khám phá nguyên nhân và các bài tập bổ trợ kích hoạt biên độ vận động khớp giúp bạn thi đấu bền bỉ.",
-    coverImg: "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80",
-    author: "Đội ngũ chuyên gia Active Fox",
-    authorRole: "Tham vấn y sinh thể thao",
-    featured: true
+    coverImg: "https://images.unsplash.com/photo-1610465299996-30f240ac2b1c?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80",
+    author: "Đội ngũ chuyên môn Active Fox",
+    authorRole: "Tham vấn y sinh thể thao"
   },
   {
     slug: "dau-co-vai-gay-dan-van-phong-massage-tri-lieu",
@@ -41,7 +54,7 @@ export const mockPosts: BlogPostType[] = [
     readTime: "6 phút đọc",
     excerpt: "Nhiều người đi spa xoa bóp chỉ đỡ mỏi vài hôm rồi đâu lại vào đấy. Khám phá bản chất sinh học của các điểm nút thắt cơ học (Trigger Points) và tại sao liệu pháp giải phóng mạc cơ (Myofascial Release) y khoa mới là lời giải tận gốc.",
     coverImg: "https://images.unsplash.com/photo-1544161515-4ab6ce6db874?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-    author: "Trị liệu viên Trưởng Nguyễn Minh Đức",
+    author: "Đội ngũ chuyên môn Active Fox",
     authorRole: "Hệ thống Phục hồi Active Fox"
   },
   {
@@ -52,7 +65,7 @@ export const mockPosts: BlogPostType[] = [
     readTime: "7 phút đọc",
     excerpt: "Khám phá sức mạnh của phục hồi thể chất công nghệ cao. Cơ chế sóng vô tuyến tần số nội sinh 448 kHz từ thiết bị FoxFlex 448 (Indiba) và kích co cơ siêu tối đa HIFEM từ Magair Elite Sculpt+ đang tái định nghĩa y học phục hồi thể thao.",
     coverImg: "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-    author: "Ban Cố vấn Y khoa Active Fox",
+    author: "Đội ngũ chuyên môn Active Fox",
     authorRole: "Y học Thể thao Công nghệ cao"
   },
   {
@@ -63,7 +76,7 @@ export const mockPosts: BlogPostType[] = [
     readTime: "6 phút đọc",
     excerpt: "Tự tập theo mạng thường dẫn tới sai lệch tư thế cột sống, giáo án rập khuôn và chấn thương khớp tích tụ. Tìm hiểu cách giáo án cá nhân hóa và đo lường chỉ số vận động chuẩn giúp cơ thể bứt phá hiệu quả.",
     coverImg: "https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-    author: "HLV Trưởng Lê Hoàng Long",
+    author: "Đội ngũ chuyên môn Active Fox",
     authorRole: "Huấn luyện Thể chất & Phục hồi"
   },
   {
@@ -74,7 +87,7 @@ export const mockPosts: BlogPostType[] = [
     readTime: "5 phút đọc",
     excerpt: "Chạy bộ tưởng chừng đơn giản nhưng 90% người mới bắt đầu đều gặp tình trạng hụt hơi, đau ống đồng hoặc nhanh nản. Khám phá giáo án xen kẽ đi bộ - chạy bộ (Run-Walk) khoa học giúp bạn chinh phục 5km đầu tiên.",
     coverImg: "https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-    author: "Đội ngũ HLV Fox Run",
+    author: "Đội ngũ chuyên môn Active Fox",
     authorRole: "Huấn luyện viên Chạy bộ Nền tảng"
   },
   {
@@ -85,7 +98,7 @@ export const mockPosts: BlogPostType[] = [
     readTime: "6 phút đọc",
     excerpt: "Liệu massage thư giãn thông thường có giúp cơ bắp phục hồi sau các buổi chạy trail hay nâng tạ nặng? Cùng phân tích sự khác biệt về lực tác động, kỹ thuật giải cơ sâu và mục tiêu trị liệu của Sports Massage.",
     coverImg: "https://images.unsplash.com/photo-1519823551278-64ac92834904?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-    author: "Trị liệu viên Trưởng Nguyễn Minh Đức",
+    author: "Đội ngũ chuyên môn Active Fox",
     authorRole: "Hệ thống Phục hồi Active Fox"
   },
   {
@@ -96,7 +109,7 @@ export const mockPosts: BlogPostType[] = [
     readTime: "5 phút đọc",
     excerpt: "Dao chải mạc cơ IASTM (Instrument Assisted Soft Tissue Mobilization) là vũ khí bí mật giúp giải phóng các xơ sẹo cơ bắp, khôi phục lại biên độ vận động khớp cho vận động viên chuyên nghiệp lẫn dân phong trào.",
     coverImg: "https://images.unsplash.com/photo-1600334129128-685c5582fd35?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-    author: "Đội ngũ chuyên gia Active Fox",
+    author: "Đội ngũ chuyên môn Active Fox",
     authorRole: "Tham vấn y sinh thể thao"
   },
   {
@@ -107,7 +120,7 @@ export const mockPosts: BlogPostType[] = [
     readTime: "5 phút đọc",
     excerpt: "Ngâm nóng - lạnh luân phiên không chỉ là trào lưu. Cơ chế luân phiên co thắt và giãn nở mạch máu tạo ra hiệu ứng 'bơm bạch huyết', đẩy nhanh đào thải axit lactic và triệt tiêu các ổ viêm cơ xương khớp sau vận động nặng.",
     coverImg: "https://i.postimg.cc/9Xk1ZQ5D/DSC06431.jpg",
-    author: "Đội ngũ chuyên gia Active Fox",
+    author: "Đội ngũ chuyên môn Active Fox",
     authorRole: "Tham vấn y sinh thể thao"
   },
   {
@@ -118,7 +131,7 @@ export const mockPosts: BlogPostType[] = [
     readTime: "5 phút đọc",
     excerpt: "Cơn đau nhức cơ âm ỉ kéo dài 24-48 tiếng sau khi đổi giáo án hoặc tập nặng được gọi là DOMS. Đừng chịu đựng nó một cách thụ động; hãy áp dụng ngay 4 liệu pháp giảm đau cơ dựa trên y sinh học thể thao.",
     coverImg: "https://images.unsplash.com/photo-1517838277536-f5f99be501cd?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-    author: "Ban Cố vấn Y khoa Active Fox",
+    author: "Đội ngũ chuyên môn Active Fox",
     authorRole: "Y học Thể thao Công nghệ cao"
   }
 ];
@@ -138,16 +151,17 @@ export default function Blog() {
         querySnapshot.forEach((doc) => {
           const data = doc.data();
           let category: "TẬP LUYỆN" | "MASSAGE" | "PHỤC HỒI" = "TẬP LUYỆN";
-          let author = "Đội ngũ chuyên gia Active Fox";
+          let author = "Đội ngũ chuyên môn Active Fox";
           let authorRole = "Tham vấn y sinh thể thao";
           let date = new Date().toLocaleDateString('vi-VN');
           let readTime = "5 phút đọc";
 
+          let coverImgAlt = "";
           try {
             if (data.subtitle) {
               const meta = JSON.parse(data.subtitle);
               if (meta.category) category = meta.category;
-              if (meta.author) author = meta.author;
+              // Tác giả luôn hiển thị tên đội ngũ — không dùng tên cá nhân lưu trong DB.
               if (meta.authorRole) authorRole = meta.authorRole;
             }
           } catch (e) {}
@@ -157,6 +171,7 @@ export default function Blog() {
               const timeline = JSON.parse(data.mediaUrl2);
               if (timeline.date) date = timeline.date;
               if (timeline.readTime) readTime = timeline.readTime;
+              if (timeline.coverImgAlt) coverImgAlt = timeline.coverImgAlt;
             }
           } catch (e) {}
 
@@ -168,6 +183,7 @@ export default function Blog() {
             readTime,
             excerpt: data.description || '',
             coverImg: data.mediaUrl || '',
+            coverImgAlt,
             author,
             authorRole,
             featured: false
@@ -198,7 +214,7 @@ export default function Blog() {
     ? posts
     : posts.filter(p => p.category === activeCategory);
 
-  const featuredPost = posts.find(p => p.slug === "chan-thuong-pickleball-va-bai-tap-bo-tro") || posts[0];
+  const featuredPost = posts.find(p => p.slug === "pickleball-la-gi-huong-dan-nguoi-moi") || posts.find(p => p.featured) || posts[0];
   const standardPosts = filteredPosts.filter(p => p.slug !== featuredPost?.slug || activeCategory !== "TẤT CẢ");
 
   useGSAP(() => {
@@ -223,7 +239,7 @@ export default function Blog() {
           <span className="text-brand-orange text-xs md:text-sm font-bold tracking-[0.4em] uppercase mb-3 block">Kiến thức chuyên sâu</span>
           <h1 className="text-5xl md:text-7xl font-monument uppercase tracking-tight text-[#2c1d11] mb-4">ACTIVE FOX BLOG</h1>
           <p className="text-neutral-500 font-sans font-light text-base md:text-lg max-w-2xl leading-relaxed">
-            Cẩm nang khoa học thể chất, phục hồi cơ xương khớp và ứng dụng công nghệ y sinh chuẩn quốc tế từ đội ngũ chuyên gia Active Fox.
+            Cẩm nang khoa học thể chất, phục hồi cơ xương khớp và ứng dụng công nghệ y sinh chuẩn quốc tế từ đội ngũ chuyên môn Active Fox.
           </p>
         </div>
       </section>
@@ -254,9 +270,9 @@ export default function Blog() {
             <div className="flex flex-col lg:flex-row min-h-[500px]">
               {/* Media wrapper */}
               <div className="w-full lg:w-3/5 relative overflow-hidden h-[300px] lg:h-auto">
-                <img 
-                  src={featuredPost.coverImg} 
-                  alt={featuredPost.title} 
+                <BlogImage
+                  src={featuredPost.coverImg}
+                  alt={featuredPost.coverImgAlt || featuredPost.title}
                   className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000 ease-out grayscale-[10%]"
                 />
                 <div className="absolute inset-0 bg-[#bd7a58]/5 mix-blend-multiply"></div>
@@ -320,9 +336,9 @@ export default function Blog() {
               >
                 {/* Image wrapper */}
                 <div className="w-full aspect-[16/10] relative overflow-hidden">
-                  <img 
-                    src={post.coverImg} 
-                    alt={post.title} 
+                  <BlogImage
+                    src={post.coverImg}
+                    alt={post.coverImgAlt || post.title}
                     className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out grayscale-[10%]"
                   />
                   <div className="absolute inset-0 bg-[#bd7a58]/5 mix-blend-multiply"></div>

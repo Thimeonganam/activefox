@@ -15,6 +15,10 @@ import FoxRun from "./FoxRun";
 import DoKhop from "./DoKhop";
 import HybridTraining from "./HybridTraining";
 import HyroxClass from "./HyroxClass";
+import NextGenFoundation from "./NextGenFoundation";
+import DichVu from "./DichVu";
+import GroupTraining from "./GroupTraining";
+import GymService from "./GymService";
 import MassageTherapy from "./MassageTherapy";
 import IceBath from "./IceBath";
 import { RegistrationProvider, useRegistration } from "./RegistrationContext";
@@ -172,6 +176,10 @@ function AppContent() {
         <Route path="/bo-mon/do-khop" element={<DoKhop />} />
         <Route path="/bo-mon/hybrid-training" element={<HybridTraining />} />
         <Route path="/bo-mon/hyrox" element={<HyroxClass />} />
+        <Route path="/bo-mon/next-gen-foundation" element={<NextGenFoundation />} />
+        <Route path="/dich-vu" element={<DichVu />} />
+        <Route path="/dich-vu/group-training" element={<GroupTraining />} />
+        <Route path="/dich-vu/gym" element={<GymService />} />
         <Route path="/huan-luyen-vien" element={<Coaching />} />
         <Route path="/tri-lieu" element={<Recovery />} />
         <Route path="/dich-vu/massage-tri-lieu" element={<MassageTherapy />} />
@@ -239,6 +247,7 @@ function Nav({ LOGO_URL }: { LOGO_URL: string }) {
 
   const isActive = (path: string) => pathname === path ? "text-brand-orange" : "hover:text-white transition-colors";
   const isBoMonActive = pathname.startsWith('/bo-mon/');
+  const isDichVuActive = pathname.startsWith('/dich-vu');
 
   return (
     <>
@@ -265,9 +274,18 @@ function Nav({ LOGO_URL }: { LOGO_URL: string }) {
               <Link to="/bo-mon/do-khop" className={`px-4 py-3 hover:bg-white/5 hover:text-brand-orange rounded-lg transition-colors whitespace-nowrap ${pathname === '/bo-mon/do-khop' ? 'text-brand-orange bg-white/5' : ''}`}>Độ Khớp</Link>
               <Link to="/bo-mon/hybrid-training" className={`px-4 py-3 hover:bg-white/5 hover:text-brand-orange rounded-lg transition-colors whitespace-nowrap ${pathname === '/bo-mon/hybrid-training' ? 'text-brand-orange bg-white/5' : ''}`}>Fox Hybrid Training</Link>
               <Link to="/bo-mon/hyrox" className={`px-4 py-3 hover:bg-white/5 hover:text-yellow-500 rounded-lg transition-colors whitespace-nowrap ${pathname === '/bo-mon/hyrox' ? 'text-yellow-500 bg-white/5' : ''}`}>HYROX Training</Link>
+              <Link to="/bo-mon/next-gen-foundation" className={`px-4 py-3 hover:bg-white/5 hover:text-sky-400 rounded-lg transition-colors whitespace-nowrap ${pathname === '/bo-mon/next-gen-foundation' ? 'text-sky-400 bg-white/5' : ''}`}>Next Gen Foundation</Link>
             </div>
           </div>
-          <Link to="/tri-lieu" className={isActive('/tri-lieu')}>Phục Hồi & Trị Liệu</Link>
+          <div className="relative group cursor-pointer h-16 flex items-center">
+            <Link to="/dich-vu" className={isDichVuActive ? "text-brand-orange" : "hover:text-white transition-colors"}>Dịch Vụ</Link>
+            <div className="absolute top-16 left-1/2 -translate-x-1/2 min-w-[240px] bg-neutral-950 border border-white/10 rounded-xl p-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 flex flex-col gap-1 shadow-[0_10px_40px_rgba(0,0,0,0.8)] pointer-events-none group-hover:pointer-events-auto">
+              <Link to="/dich-vu/group-training" className={`px-4 py-3 hover:bg-white/5 hover:text-brand-orange rounded-lg transition-colors whitespace-nowrap ${pathname === '/dich-vu/group-training' ? 'text-brand-orange bg-white/5' : ''}`}>Group Training</Link>
+              <Link to="/tri-lieu" className={`px-4 py-3 hover:bg-white/5 hover:text-brand-orange rounded-lg transition-colors whitespace-nowrap ${pathname === '/tri-lieu' ? 'text-brand-orange bg-white/5' : ''}`}>Phục Hồi & Trị Liệu</Link>
+              <Link to="/dich-vu/gym" className={`px-4 py-3 hover:bg-white/5 hover:text-brand-orange rounded-lg transition-colors whitespace-nowrap ${pathname === '/dich-vu/gym' ? 'text-brand-orange bg-white/5' : ''}`}>Gym</Link>
+              <Link to="/bo-mon/next-gen-foundation" className={`px-4 py-3 hover:bg-white/5 hover:text-sky-400 rounded-lg transition-colors whitespace-nowrap ${pathname === '/bo-mon/next-gen-foundation' ? 'text-sky-400 bg-white/5' : ''}`}>Kid — NextGen Foundation</Link>
+            </div>
+          </div>
 
           <Link to="/lich-tap" className={isActive('/lich-tap')}>Lịch Tập</Link>
           <Link to="/huan-luyen-vien" className={isActive('/huan-luyen-vien')}>Huấn Luyện Viên</Link>
@@ -309,13 +327,23 @@ function Nav({ LOGO_URL }: { LOGO_URL: string }) {
               <Link to="/bo-mon/do-khop" onClick={() => setIsMobileMenuOpen(false)} className={pathname === '/bo-mon/do-khop' ? 'text-brand-orange' : 'hover:text-brand-orange transition-colors'}>Độ Khớp</Link>
               <Link to="/bo-mon/hybrid-training" onClick={() => setIsMobileMenuOpen(false)} className={pathname === '/bo-mon/hybrid-training' ? 'text-brand-orange' : 'hover:text-brand-orange transition-colors'}>Fox Hybrid Training</Link>
               <Link to="/bo-mon/hyrox" onClick={() => setIsMobileMenuOpen(false)} className={pathname === '/bo-mon/hyrox' ? 'text-yellow-500' : 'hover:text-yellow-500 transition-colors'}>HYROX Training</Link>
+              <Link to="/bo-mon/next-gen-foundation" onClick={() => setIsMobileMenuOpen(false)} className={pathname === '/bo-mon/next-gen-foundation' ? 'text-sky-400' : 'hover:text-sky-400 transition-colors'}>Next Gen Foundation</Link>
             </div>
           </div>
           
           <div className="w-full h-px bg-white/10 my-2"></div>
-          
-          <Link to="/tri-lieu" onClick={() => setIsMobileMenuOpen(false)} className={isActive('/tri-lieu')}>Phục Hồi & Trị Liệu</Link>
 
+          <div className="flex flex-col gap-4">
+            <Link to="/dich-vu" onClick={() => setIsMobileMenuOpen(false)} className={isDichVuActive ? "text-brand-orange text-base" : "text-white/50 text-base"}>Dịch Vụ</Link>
+            <div className="flex flex-col gap-5 pl-4 border-l-2 border-white/10 text-lg text-neutral-300">
+              <Link to="/dich-vu/group-training" onClick={() => setIsMobileMenuOpen(false)} className={pathname === '/dich-vu/group-training' ? 'text-brand-orange' : 'hover:text-brand-orange transition-colors'}>Group Training</Link>
+              <Link to="/tri-lieu" onClick={() => setIsMobileMenuOpen(false)} className={pathname === '/tri-lieu' ? 'text-brand-orange' : 'hover:text-brand-orange transition-colors'}>Phục Hồi & Trị Liệu</Link>
+              <Link to="/dich-vu/gym" onClick={() => setIsMobileMenuOpen(false)} className={pathname === '/dich-vu/gym' ? 'text-brand-orange' : 'hover:text-brand-orange transition-colors'}>Gym</Link>
+              <Link to="/bo-mon/next-gen-foundation" onClick={() => setIsMobileMenuOpen(false)} className={pathname === '/bo-mon/next-gen-foundation' ? 'text-sky-400' : 'hover:text-sky-400 transition-colors'}>Kid — NextGen Foundation</Link>
+            </div>
+          </div>
+
+          <div className="w-full h-px bg-white/10 my-2"></div>
 
           <Link to="/lich-tap" onClick={() => setIsMobileMenuOpen(false)} className={isActive('/lich-tap')}>Lịch Tập</Link>
           <Link to="/huan-luyen-vien" onClick={() => setIsMobileMenuOpen(false)} className={isActive('/huan-luyen-vien')}>Huấn Luyện Viên</Link>
@@ -368,7 +396,7 @@ function Footer() {
       </div>
       
       {/* Footer minimal info */}
-      <div className="absolute bottom-8 w-full flex flex-col items-center text-center px-8 text-[10px] tracking-widest text-neutral-500 font-bold uppercase gap-5">
+      <div className="w-full flex flex-col items-center text-center px-8 mt-16 text-[10px] tracking-widest text-neutral-500 font-bold uppercase gap-5">
         <a href="tel:0377823856" className="flex items-center gap-2 text-neutral-300 hover:text-brand-orange transition-colors normal-case text-xs tracking-wide">
           <Phone className="w-3.5 h-3.5 text-brand-orange" /> Hotline: 037 782 3856
         </a>

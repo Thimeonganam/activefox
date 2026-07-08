@@ -1,12 +1,13 @@
 import { useParams, Link } from "react-router-dom";
 import { useRef, useState, useEffect } from "react";
 import { SEO } from "./components/SEO";
+import { BlogImage } from "./components/BlogImage";
 import { mockPosts } from "./Blog";
 import { useRegistration } from "./RegistrationContext";
 import { ArrowLeft, Clock, Calendar, User, ChevronRight, Award, ShieldCheck, HeartPulse, Sparkles, MessageCircle, Loader2 } from "lucide-react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, collection, getDocs } from "firebase/firestore";
 import { db } from "./firebase";
 import { parseMarkdownToHTML } from "./lib/markdownParser";
 
@@ -17,6 +18,7 @@ export default function BlogPost() {
 
   const [post, setPost] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [relatedPosts, setRelatedPosts] = useState<any[]>([]);
 
   useEffect(() => {
     const fetchPost = async () => {
@@ -26,20 +28,31 @@ export default function BlogPost() {
         const docRef = doc(db, 'pages', 'blog', 'blocks', slug);
         const docSnap = await getDoc(docRef);
         
+        let fetchedPostCategory = 'TẬP LUYỆN';
         if (docSnap.exists()) {
           const data = docSnap.data();
           let category: "TẬP LUYỆN" | "MASSAGE" | "PHỤC HỒI" = "TẬP LUYỆN";
-          let author = "Đội ngũ chuyên gia Active Fox";
+          let author = "Đội ngũ chuyên môn Active Fox";
           let authorRole = "Tham vấn y sinh thể thao";
           let date = new Date().toLocaleDateString('vi-VN');
           let readTime = "5 phút đọc";
+          let coverImgAlt = "";
+          let coverImgCaption = "";
+          let coverImgSource = "";
 
+          let metaTitle = "";
+          let metaDesc = "";
           try {
             if (data.subtitle) {
               const meta = JSON.parse(data.subtitle);
-              if (meta.category) category = meta.category;
-              if (meta.author) author = meta.author;
+              if (meta.category) {
+                category = meta.category;
+                fetchedPostCategory = meta.category;
+              }
+              // Tác giả luôn hiển thị tên đội ngũ — không dùng tên cá nhân lưu trong DB.
               if (meta.authorRole) authorRole = meta.authorRole;
+              if (meta.mt) metaTitle = meta.mt;   // meta title tuỳ chỉnh (SEO/GEO)
+              if (meta.md) metaDesc = meta.md;    // meta description tuỳ chỉnh
             }
           } catch (e) {}
 
@@ -48,6 +61,9 @@ export default function BlogPost() {
               const timeline = JSON.parse(data.mediaUrl2);
               if (timeline.date) date = timeline.date;
               if (timeline.readTime) readTime = timeline.readTime;
+              if (timeline.coverImgAlt) coverImgAlt = timeline.coverImgAlt;
+              if (timeline.coverImgCaption) coverImgCaption = timeline.coverImgCaption;
+              if (timeline.coverImgSource) coverImgSource = timeline.coverImgSource;
             }
           } catch (e) {}
 
@@ -59,16 +75,25 @@ export default function BlogPost() {
             readTime,
             excerpt: data.description || '',
             coverImg: data.mediaUrl || '',
+            coverImgAlt,
+            coverImgCaption,
+            coverImgSource,
             author,
             authorRole,
             content: data.content || '',
+            metaTitle,
+            metaDesc,
+            updatedAt: typeof data.updatedAt === 'number' ? data.updatedAt : null,
             isDynamic: true
           });
+
+          await fetchRelated(fetchedPostCategory);
         } else {
           // Fallback to static mock post
           const mock = mockPosts.find((p) => p.slug === slug);
           if (mock) {
             setPost({ ...mock, isDynamic: false });
+            await fetchRelated(mock.category);
           } else {
             setPost(null);
           }
@@ -78,11 +103,68 @@ export default function BlogPost() {
         const mock = mockPosts.find((p) => p.slug === slug);
         if (mock) {
           setPost({ ...mock, isDynamic: false });
+          await fetchRelated(mock.category);
         } else {
           setPost(null);
         }
       } finally {
         setLoading(false);
+      }
+    };
+
+    const fetchRelated = async (categoryStr: string) => {
+      try {
+        const querySnapshot = await getDocs(collection(db, 'pages', 'blog', 'blocks'));
+        const list: any[] = [];
+        querySnapshot.forEach((doc) => {
+          if (doc.id === slug) return; // skip current
+          const data = doc.data();
+          let cat = 'TẬP LUYỆN';
+          try {
+            if (data.subtitle) {
+              const meta = JSON.parse(data.subtitle);
+              cat = meta.category || 'TẬP LUYỆN';
+            }
+          } catch (e) {}
+
+          let date = '';
+          let readTime = '5 phút đọc';
+          try {
+            if (data.mediaUrl2) {
+              const timeline = JSON.parse(data.mediaUrl2);
+              date = timeline.date || '';
+              readTime = timeline.readTime || '5 phút đọc';
+            }
+          } catch (e) {}
+
+          list.push({
+            slug: doc.id,
+            title: data.title || '',
+            category: cat,
+            coverImg: data.mediaUrl || '',
+            excerpt: data.description || '',
+            date,
+            readTime
+          });
+        });
+
+        // Filter by same category
+        let filtered = list.filter((p) => p.category === categoryStr).slice(0, 3);
+        // If less than 3, pad with others
+        if (filtered.length < 3) {
+          const others = list.filter((p) => p.category !== categoryStr);
+          filtered = [...filtered, ...others].slice(0, 3);
+        }
+        // If still less than 3, pad with static mockPosts
+        if (filtered.length < 3) {
+          const mockFiltered = mockPosts.filter((mp) => mp.slug !== slug && !filtered.some(f => f.slug === mp.slug));
+          filtered = [...filtered, ...mockFiltered].slice(0, 3);
+        }
+        setRelatedPosts(filtered);
+      } catch (e) {
+        console.error("Failed to fetch related posts:", e);
+        // Fallback to static mockPosts
+        setRelatedPosts(mockPosts.filter((p) => p.slug !== slug).slice(0, 3));
       }
     };
 
@@ -120,12 +202,21 @@ export default function BlogPost() {
     );
   }
 
-  // Get related posts (exclude current)
-  const relatedPosts = mockPosts.filter((p) => p.slug !== slug).slice(0, 3);
-
   // Render custom article body contents based on slug
   const renderArticleBody = () => {
-    if (post.isDynamic) {
+    // Bài import từ CMS có thể chỉ có metadata (content rỗng). Khi đó vẫn render phần
+    // thân JSX gốc bên dưới (giữ nguyên layout + nút CTA) cho tới khi biên tập viên
+    // soạn nội dung mới trong CMS — lúc đó nội dung Firestore sẽ thay thế.
+    const hasRealContent = (() => {
+      const c = (post.content || '').trim();
+      if (!c) return false;
+      try {
+        const parsed = JSON.parse(c);
+        if (Array.isArray(parsed)) return parsed.some((b: any) => (b?.value || '').trim() || b?.type === 'image');
+      } catch (_) {}
+      return c.length > 0;
+    })();
+    if (post.isDynamic && hasRealContent) {
       try {
         const parsedBlocks = JSON.parse(post.content);
         if (Array.isArray(parsedBlocks) && parsedBlocks.length > 0 && parsedBlocks[0].type) {
@@ -152,6 +243,25 @@ export default function BlogPost() {
                         {block.value}
                       </blockquote>
                     );
+                  case 'tldr':
+                    // Khối tóm tắt TL;DR (GEO) — AI và người đọc lướt ưu tiên phần này
+                    return (
+                      <div key={block.id} className="my-8 bg-[#f0f7f4] border border-emerald-200/70 rounded-2xl p-6 md:p-8">
+                        <span className="text-[10px] font-monument uppercase tracking-widest text-emerald-700 block mb-2">Tóm tắt nhanh</span>
+                        <p className="text-neutral-600 font-sans text-sm md:text-base leading-relaxed m-0">{block.value}</p>
+                      </div>
+                    );
+                  case 'faq':
+                    // Khối Hỏi–Đáp (GEO) — đi kèm FAQPage schema sinh tự động bên dưới
+                    return (
+                      <div key={block.id} className="my-6 border border-neutral-200/70 rounded-2xl p-6 md:p-7 bg-white shadow-[0_10px_25px_rgba(0,0,0,0.02)]">
+                        <h3 className="text-base md:text-lg font-bold text-[#2c1d11] font-sans m-0 mb-2 flex items-start gap-2">
+                          <span className="text-[#bd7a58] flex-shrink-0">Q.</span>
+                          <span>{block.value}</span>
+                        </h3>
+                        <p className="text-neutral-500 font-sans font-light text-sm md:text-base leading-relaxed m-0 pl-6">{block.answer}</p>
+                      </div>
+                    );
                   case 'image':
                     const alignment = block.alignment || 'center';
                     const width = block.width || 'full';
@@ -167,13 +277,34 @@ export default function BlogPost() {
                     return (
                       <div key={block.id} className={`my-8 bg-[#fffdfb] p-3 border border-neutral-200/50 rounded-3xl shadow-[0_15px_30px_rgba(0,0,0,0.02)] ${alignClass} ${widthClass}`}>
                         <div className="rounded-2xl overflow-hidden aspect-[16/10] bg-neutral-100 flex items-center justify-center">
-                          <img src={block.value} alt="" className="w-full h-full object-cover" />
+                          <BlogImage src={block.value} alt={block.altText || block.caption || post.title} className="w-full h-full object-cover" />
                         </div>
-                        {block.caption && (
+                        {(block.caption || block.imageSource) && (
                           <p className="text-center text-xs text-[#bd7a58] italic font-sans font-light mt-3 px-4">
-                            {block.caption}
+                            {block.caption} {block.imageSource && <span className="text-neutral-400 font-sans not-italic ml-1">(Nguồn: {block.imageSource})</span>}
                           </p>
                         )}
+                      </div>
+                    );
+                  case 'card_grid':
+                    let items: { title: string; description: string }[] = [];
+                    try {
+                      items = JSON.parse(block.value || '[]');
+                    } catch (_) {}
+                    if (!Array.isArray(items)) items = [];
+                    if (items.length === 0) return null;
+                    return (
+                      <div key={block.id} className="grid grid-cols-1 md:grid-cols-2 gap-6 my-8 text-left clear-both">
+                        {items.map((item, idx) => {
+                          const num = String(idx + 1).padStart(2, '0');
+                          return (
+                            <div key={idx} className="p-6 bg-white border border-neutral-200/60 rounded-2xl shadow-sm">
+                              <span className="w-10 h-10 rounded-full bg-orange-50 text-brand-orange flex items-center justify-center font-bold text-lg mb-4">{num}</span>
+                              <h4 className="font-bold text-[#2c1d11] mb-2 font-sans">{item.title}</h4>
+                              <p className="text-xs text-neutral-500 font-sans leading-relaxed">{item.description}</p>
+                            </div>
+                          );
+                        })}
                       </div>
                     );
                   default: // text
@@ -695,18 +826,241 @@ export default function BlogPost() {
           </>
         );
 
+      case "pickleball-la-gi-huong-dan-nguoi-moi":
+        return (
+          <>
+            <p className="lead text-lg md:text-xl text-neutral-600 font-sans font-light leading-relaxed mb-8">
+              Pickleball đang là môn thể thao có tốc độ tăng trưởng nhanh nhất tại Việt Nam ba năm trở lại đây. Chỉ riêng TP.HCM đã có hơn 200 cụm sân mọc lên kể từ 2024. Nhưng với người mới, bài toán <strong className="text-[#2c1d11]">bắt đầu từ đâu</strong> — luật, vợt, sân, đối tác — thường khiến nhiều người chùn bước. Đội ngũ HLV Active Fox tổng hợp cẩm nang đầy đủ giúp bạn tự tin vào sân chỉ sau một buổi tối đọc.
+            </p>
+
+            <h2 className="text-2xl md:text-3xl font-monument text-[#2c1d11] mt-12 mb-6 uppercase tracking-tight">
+              1. Pickleball là gì? Tóm tắt 30 giây
+            </h2>
+            <p className="mb-6 font-sans font-light text-neutral-500 leading-relaxed">
+              Pickleball là môn thể thao dùng vợt (paddle) đánh bóng nhựa rỗng (wiffle ball) qua lưới, chơi trên sân nhỏ hơn sân tennis (6.1m × 13.4m). Luật chơi kết hợp tinh túy của tennis, cầu lông và bóng bàn — dễ học nhưng càng chơi càng đòi hỏi chiến thuật. Bốn yếu tố khiến Pickleball bùng nổ tại Việt Nam: sân nhỏ ít tốn không gian, dụng cụ rẻ hơn tennis 5-10 lần, học cơ bản chỉ trong 1-2 buổi, và phù hợp mọi độ tuổi từ 12 đến 70.
+            </p>
+            <blockquote className="my-8 pl-6 border-l-4 border-brand-orange italic text-[#bd7a58] font-sans font-light text-base md:text-lg bg-neutral-50 py-4 pr-4 rounded-r-xl">
+              "Pickleball không thay thế tennis hay cầu lông — nó tạo ra một thị trường thể thao hoàn toàn mới cho nhóm 30-50 tuổi vốn ít có lựa chọn vận động vừa sức." — Thống kê thị trường thể thao 2025.
+            </blockquote>
+
+            <h2 className="text-2xl md:text-3xl font-monument text-[#2c1d11] mt-12 mb-6 uppercase tracking-tight">
+              2. Luật chơi Pickleball cơ bản (5 điều bắt buộc nhớ)
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 my-8">
+              <div className="p-6 bg-white border border-neutral-200/60 rounded-2xl shadow-sm">
+                <span className="w-10 h-10 rounded-full bg-orange-50 text-brand-orange flex items-center justify-center font-bold text-lg mb-4">01</span>
+                <h4 className="font-bold text-[#2c1d11] mb-2 font-sans">Giao bóng dưới thắt lưng</h4>
+                <p className="text-xs text-neutral-500 font-sans leading-relaxed">Phát bóng phải đánh thấp hơn thắt lưng, chéo sân và bóng phải nảy 1 lần trước khi đối thủ đỡ. Khác với tennis — đây là điểm "lành tính" giúp người mới làm quen nhanh.</p>
+              </div>
+              <div className="p-6 bg-white border border-neutral-200/60 rounded-2xl shadow-sm">
+                <span className="w-10 h-10 rounded-full bg-orange-50 text-brand-orange flex items-center justify-center font-bold text-lg mb-4">02</span>
+                <h4 className="font-bold text-[#2c1d11] mb-2 font-sans">Luật 2 nảy (Two-bounce rule)</h4>
+                <p className="text-xs text-neutral-500 font-sans leading-relaxed">Sau giao bóng, mỗi bên BẮT BUỘC để bóng nảy 1 lần rồi mới được đánh trả. Quy tắc này tạo nên nhịp chơi rất riêng của Pickleball.</p>
+              </div>
+              <div className="p-6 bg-white border border-neutral-200/60 rounded-2xl shadow-sm">
+                <span className="w-10 h-10 rounded-full bg-orange-50 text-brand-orange flex items-center justify-center font-bold text-lg mb-4">03</span>
+                <h4 className="font-bold text-[#2c1d11] mb-2 font-sans">Vùng "kitchen" (Non-volley zone)</h4>
+                <p className="text-xs text-neutral-500 font-sans leading-relaxed">Vùng 2.13m sát lưới — không được đập bóng (volley) khi đứng trong vùng này. Đây là chỗ phân biệt người chơi giỏi và mới: kiểm soát "kitchen" = kiểm soát trận đấu.</p>
+              </div>
+              <div className="p-6 bg-white border border-neutral-200/60 rounded-2xl shadow-sm">
+                <span className="w-10 h-10 rounded-full bg-orange-50 text-brand-orange flex items-center justify-center font-bold text-lg mb-4">04</span>
+                <h4 className="font-bold text-[#2c1d11] mb-2 font-sans">Chỉ đội giao bóng ghi điểm</h4>
+                <p className="text-xs text-neutral-500 font-sans leading-relaxed">Khác với tennis, chỉ đội đang giao bóng mới được ghi điểm khi thắng pha bóng. Đội đỡ phải "lật" giao bóng trước rồi mới được điểm.</p>
+              </div>
+            </div>
+            <p className="mb-6 font-sans font-light text-neutral-500 leading-relaxed">
+              Điểm thứ 5: <strong className="text-[#2c1d11]">trận đấu thường kết thúc ở 11 điểm</strong>, phải hơn đối phương 2 điểm. Giải đấu chuyên nghiệp đôi khi đẩy lên 15 hoặc 21 điểm.
+            </p>
+
+            <h2 className="text-2xl md:text-3xl font-monument text-[#2c1d11] mt-12 mb-6 uppercase tracking-tight">
+              3. Cách chọn vợt Pickleball cho người mới (Joola, Asics, Facolos, Wika)
+            </h2>
+            <p className="mb-6 font-sans font-light text-neutral-500 leading-relaxed">
+              Vợt Pickleball có 3 thông số quyết định: <strong className="text-[#2c1d11]">trọng lượng</strong> (lightweight 7.2-7.7oz / midweight 7.8-8.4oz / heavy 8.5oz+), <strong className="text-[#2c1d11]">vật liệu mặt vợt</strong> (graphite cho cảm giác / fiberglass cho lực / carbon cho cân bằng), và <strong className="text-[#2c1d11]">lõi tổ ong</strong> (polymer phổ biến nhất, êm và bền).
+            </p>
+            <div className="space-y-6 my-8">
+              <div className="flex flex-col md:flex-row gap-6 items-start pb-6 border-b border-neutral-200/60">
+                <div className="bg-[#1a100c] text-white font-monument px-4 py-2 rounded-xl text-sm whitespace-nowrap">Người mới</div>
+                <div>
+                  <h4 className="font-bold text-lg text-[#2c1d11] mb-2 font-sans">Midweight 7.8-8.2oz, mặt fiberglass hoặc carbon hybrid</h4>
+                  <p className="text-sm text-neutral-500 font-sans leading-relaxed">Trọng lượng vừa giúp kiểm soát cú đánh dễ, mặt fiberglass tạo lực sẵn — bạn không cần kỹ thuật vung mạnh mà bóng vẫn đi sâu. Tầm giá hợp lý: <strong>1.500.000đ – 3.500.000đ</strong>. Các hãng phổ biến tại VN: <strong>Joola Hyperion CFS</strong>, <strong>Facolos Carbon Pro</strong>, <strong>Wika X1</strong>.</p>
+                </div>
+              </div>
+              <div className="flex flex-col md:flex-row gap-6 items-start pb-6 border-b border-neutral-200/60">
+                <div className="bg-[#1a100c] text-white font-monument px-4 py-2 rounded-xl text-sm whitespace-nowrap">Trung cấp</div>
+                <div>
+                  <h4 className="font-bold text-lg text-[#2c1d11] mb-2 font-sans">Carbon textured face, 8.0-8.3oz, tay cầm 4 1/4"</h4>
+                  <p className="text-sm text-neutral-500 font-sans leading-relaxed">Khi đã chơi 3-6 tháng, cần vợt giúp tạo spin (xoáy) chủ động. Mặt carbon nhám (textured) là tiêu chuẩn của vợt chuyên nghiệp. Tầm giá: <strong>4.000.000đ – 7.000.000đ</strong>.</p>
+                </div>
+              </div>
+              <div className="flex flex-col md:flex-row gap-6 items-start">
+                <div className="bg-[#1a100c] text-white font-monument px-4 py-2 rounded-xl text-sm whitespace-nowrap">Lưu ý</div>
+                <div>
+                  <h4 className="font-bold text-lg text-[#2c1d11] mb-2 font-sans">Tránh 2 sai lầm phổ biến của người mới</h4>
+                  <p className="text-sm text-neutral-500 font-sans leading-relaxed">(1) <strong>Mua vợt quá nặng</strong> (8.5oz+) — gây mỏi cổ tay và viêm khuỷu (Pickleball Elbow) chỉ sau vài tuần. (2) <strong>Chọn tay cầm sai size</strong> — đo bằng cách cầm vợt và đặt ngón trỏ tay còn lại vào khe giữa các ngón và bàn tay — ngón vừa khít là đúng size.</p>
+                </div>
+              </div>
+            </div>
+
+            <h2 className="text-2xl md:text-3xl font-monument text-[#2c1d11] mt-12 mb-6 uppercase tracking-tight">
+              4. Tìm sân Pickleball ở TP.HCM (Sala Q.2, Q.10 và các quận chính)
+            </h2>
+            <p className="mb-6 font-sans font-light text-neutral-500 leading-relaxed">
+              Phí thuê sân Pickleball ở TP.HCM hiện dao động <strong className="text-[#2c1d11]">120.000đ – 280.000đ/giờ</strong> tùy khu vực và thời điểm. Khu Sala (Q.2), Cao Thắng (Q.10), Phú Mỹ Hưng (Q.7) và Thủ Đức là các tâm điểm. Một số cụm sân mới có hệ thống đặt qua app, nhiều cụm sân còn phải gọi điện trực tiếp.
+            </p>
+            <p className="mb-6 font-sans font-light text-neutral-500 leading-relaxed">
+              Nếu bạn ở khu Đông (Sala, Thảo Điền, An Phú) hoặc khu trung tâm (Q.10, Q.3), <strong className="text-[#2c1d11]">Active Fox</strong> có 2 cơ sở tại <strong>62 Hoàng Thế Thiện (Sala, Q.2)</strong> và <strong>175B Cao Thắng (Q.10)</strong>. Ngoài sân tập, đội ngũ HLV còn tư vấn miễn phí về cách chọn vợt và phối hợp với chương trình tập bổ trợ <strong>Độ Khớp</strong> giúp tăng biên độ vận động, giảm 60-70% nguy cơ chấn thương khi chơi.
+            </p>
+
+            <h2 className="text-2xl md:text-3xl font-monument text-[#2c1d11] mt-12 mb-6 uppercase tracking-tight">
+              5. Lộ trình 4 tuần từ "lần đầu cầm vợt" đến "chơi giải phong trào"
+            </h2>
+            <div className="space-y-8 my-8">
+              <div className="flex flex-col md:flex-row gap-6 items-start pb-6 border-b border-neutral-200/60">
+                <div className="bg-[#1a100c] text-white font-monument px-4 py-2 rounded-xl text-sm">TUẦN 1</div>
+                <div>
+                  <h4 className="font-bold text-lg text-[#2c1d11] mb-2 font-sans">Học luật + 3 cú đánh nền tảng</h4>
+                  <p className="text-sm text-neutral-500 font-sans leading-relaxed">Tập <strong>giao bóng (serve)</strong>, <strong>volley</strong> (đánh bóng trên không) và <strong>dink shot</strong> (đánh bóng nhẹ sát lưới). Tập 2 buổi/tuần, mỗi buổi 60 phút. Có thể tự tập với tường hoặc thuê HLV 1:1.</p>
+                </div>
+              </div>
+              <div className="flex flex-col md:flex-row gap-6 items-start pb-6 border-b border-neutral-200/60">
+                <div className="bg-[#1a100c] text-white font-monument px-4 py-2 rounded-xl text-sm">TUẦN 2</div>
+                <div>
+                  <h4 className="font-bold text-lg text-[#2c1d11] mb-2 font-sans">Chơi đôi (doubles) — định dạng phổ biến nhất</h4>
+                  <p className="text-sm text-neutral-500 font-sans leading-relaxed">90% game Pickleball thực tế là chơi đôi. Tuần này tập <strong>vị trí sân</strong>, cách <strong>tiến lên kitchen line</strong> (vạch không volley), và phối hợp với đồng đội. Tìm 3 đối tác cố định để chơi đều.</p>
+                </div>
+              </div>
+              <div className="flex flex-col md:flex-row gap-6 items-start pb-6 border-b border-neutral-200/60">
+                <div className="bg-[#1a100c] text-white font-monument px-4 py-2 rounded-xl text-sm">TUẦN 3</div>
+                <div>
+                  <h4 className="font-bold text-lg text-[#2c1d11] mb-2 font-sans">Bổ trợ thể lực + phòng chấn thương</h4>
+                  <p className="text-sm text-neutral-500 font-sans leading-relaxed">Pickleball đốt 400-500 kcal/giờ và có nhiều pha phanh gấp/xoay người. Thêm 2 buổi/tuần bài bổ trợ: <strong>Single-leg RDL</strong> (mạnh đùi sau), <strong>Lateral lunge</strong> (mở khớp háng ngang), <strong>Eccentric wrist extension</strong> (phòng Pickleball Elbow).</p>
+                </div>
+              </div>
+              <div className="flex flex-col md:flex-row gap-6 items-start">
+                <div className="bg-[#1a100c] text-white font-monument px-4 py-2 rounded-xl text-sm">TUẦN 4</div>
+                <div>
+                  <h4 className="font-bold text-lg text-[#2c1d11] mb-2 font-sans">Tham gia giải phong trào đầu tiên</h4>
+                  <p className="text-sm text-neutral-500 font-sans leading-relaxed">Trình độ <strong>2.5 – 3.0 DUPR</strong> (hệ rating Pickleball quốc tế) là đủ để chơi giải phong trào ở TP.HCM. Cộng đồng <strong>Active Fox Pickleball Sala</strong> tổ chức Mini Tournament hàng tháng dành riêng cho người mới.</p>
+                </div>
+              </div>
+            </div>
+
+            <h2 className="text-2xl md:text-3xl font-monument text-[#2c1d11] mt-12 mb-6 uppercase tracking-tight">
+              6. Câu hỏi thường gặp về Pickleball
+            </h2>
+            <div className="space-y-6 my-8">
+              <div className="p-6 bg-white border border-neutral-200/60 rounded-2xl">
+                <h4 className="font-bold text-[#2c1d11] mb-2 font-sans">❓ Pickleball có dễ chấn thương không?</h4>
+                <p className="text-sm text-neutral-500 font-sans leading-relaxed">Cường độ va chạm thấp hơn tennis nhưng tỷ lệ chấn thương cổ chân, gối và khuỷu tay cao hơn cầu lông. Nguyên nhân chính là phanh gấp, xoay người trên sân cứng. Phòng tránh bằng 10 phút khởi động khớp + tập bổ trợ 2 buổi/tuần.</p>
+              </div>
+              <div className="p-6 bg-white border border-neutral-200/60 rounded-2xl">
+                <h4 className="font-bold text-[#2c1d11] mb-2 font-sans">❓ Người trên 50 tuổi có chơi được không?</h4>
+                <p className="text-sm text-neutral-500 font-sans leading-relaxed">Có — và đây là nhóm fan trung thành nhất của Pickleball toàn cầu. Tốc độ trận đấu cho phép phản ứng kịp thời, sân nhỏ nên không phải chạy nhiều. Chỉ cần lưu ý chọn vợt nhẹ (dưới 8oz) và đi giày chuyên sân indoor có đế bám tốt.</p>
+              </div>
+              <div className="p-6 bg-white border border-neutral-200/60 rounded-2xl">
+                <h4 className="font-bold text-[#2c1d11] mb-2 font-sans">❓ Chi phí khởi điểm chơi Pickleball bao nhiêu?</h4>
+                <p className="text-sm text-neutral-500 font-sans leading-relaxed">Khoảng <strong>2.500.000đ – 4.500.000đ</strong> cho gói khởi điểm: vợt (1.5-3 triệu) + giày (1-1.5 triệu) + bóng (~300k cho 6 quả) + đặt sân 4 buổi đầu (~1 triệu). So với tennis (8-15 triệu) thì rẻ bằng 1/3.</p>
+              </div>
+              <div className="p-6 bg-white border border-neutral-200/60 rounded-2xl">
+                <h4 className="font-bold text-[#2c1d11] mb-2 font-sans">❓ Tự học hay thuê HLV?</h4>
+                <p className="text-sm text-neutral-500 font-sans leading-relaxed">2-3 buổi HLV ở giai đoạn đầu giúp <strong>tiết kiệm 6 tháng tự mò mẫm</strong> và quan trọng hơn là tránh hình thành kỹ thuật sai khó sửa. Sau đó tự tập + chơi giao hữu là đủ. Active Fox có gói khởi điểm 4 buổi 1-1 dành riêng cho người mới.</p>
+              </div>
+            </div>
+
+            <h2 className="text-2xl md:text-3xl font-monument text-[#2c1d11] mt-12 mb-6 uppercase tracking-tight">
+              7. Bước tiếp theo: chơi tự tin trong 30 ngày
+            </h2>
+            <p className="mb-6 font-sans font-light text-neutral-500 leading-relaxed">
+              Pickleball không phải môn thể thao đòi hỏi năng khiếu — nó thưởng cho người <strong className="text-[#2c1d11]">đầu tư đúng hướng từ tuần đầu</strong>. Nếu bạn ở khu Sala (Q.2) hoặc Cao Thắng (Q.10), Active Fox có lớp <strong>Pickleball Foundation</strong> 8 buổi (kết hợp tập bổ trợ Độ Khớp) cho người chưa từng cầm vợt — kết thúc khóa bạn sẽ đủ trình tham gia giải phong trào.
+            </p>
+          </>
+        );
+
       default:
         return <p className="font-sans font-light text-neutral-500 leading-relaxed">Nội dung đang được cập nhật...</p>;
     }
   };
 
+  // Convert DD/MM/YYYY → YYYY-MM-DD for schema
+  const isoDate = (() => {
+    const m = (post.date || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    return m ? `${m[3]}-${m[2]}-${m[1]}` : new Date().toISOString().slice(0, 10);
+  })();
+
+  // dateModified thật từ Firestore updatedAt (GEO: ngày cập nhật rõ ràng)
+  const isoModified = post.updatedAt ? new Date(post.updatedAt).toISOString().slice(0, 10) : isoDate;
+
+  const articleSchema = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": post.title,
+    "description": post.excerpt,
+    "image": post.coverImg,
+    "datePublished": isoDate,
+    "dateModified": isoModified,
+    "author": {
+      "@type": "Organization",
+      "name": post.author,
+      "url": "https://activefox.vn"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "Active Fox",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://i.postimg.cc/Hx3dJ54h/Noi-dung-doan-van-ban-cua-ban-(9).png"
+      }
+    },
+    "mainEntityOfPage": {
+      "@type": "WebPage",
+      "@id": `https://activefox.vn/blog/${post.slug}`
+    },
+    "articleSection": post.category,
+    "inLanguage": "vi-VN"
+  };
+
+  const breadcrumbSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Trang chủ", "item": "https://activefox.vn/" },
+      { "@type": "ListItem", "position": 2, "name": "Blog", "item": "https://activefox.vn/blog" },
+      { "@type": "ListItem", "position": 3, "name": post.title, "item": `https://activefox.vn/blog/${post.slug}` }
+    ]
+  };
+
+  // FAQPage schema tự sinh từ các khối Hỏi–Đáp trong bài (GEO — AI trích dẫn)
+  const faqSchema = (() => {
+    if (!post.isDynamic) return null;
+    try {
+      const parsed = JSON.parse(post.content);
+      if (!Array.isArray(parsed)) return null;
+      const faqs = parsed.filter((b: any) => b?.type === 'faq' && (b.value || '').trim() && (b.answer || '').trim());
+      if (faqs.length === 0) return null;
+      return {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": faqs.map((b: any) => ({
+          "@type": "Question",
+          "name": b.value.trim(),
+          "acceptedAnswer": { "@type": "Answer", "text": b.answer.trim() }
+        }))
+      };
+    } catch (_) { return null; }
+  })();
+
+  const jsonLdList = faqSchema ? [articleSchema, breadcrumbSchema, faqSchema] : [articleSchema, breadcrumbSchema];
+
   return (
     <main ref={containerRef} className="w-full bg-[#fdfbf9] min-h-screen text-[#1a100c] pt-[12vh] md:pt-[15vh] pb-32">
-      <SEO 
-        title={`${post.title} | Active Fox Blog`}
-        description={post.excerpt}
+      <SEO
+        title={post.metaTitle ? `${post.metaTitle} | Active Fox` : `${post.title} | Active Fox Blog`}
+        description={post.metaDesc || post.excerpt}
         image={post.coverImg}
         path={`/blog/${post.slug}`}
+        type="article"
+        jsonLd={jsonLdList}
       />
 
       {/* Article Header */}
@@ -733,6 +1087,14 @@ export default function BlogPost() {
           <span className="flex items-center gap-1 text-xs text-neutral-400 font-sans">
             <Clock className="w-3.5 h-3.5" /> {post.readTime}
           </span>
+          {post.updatedAt && new Date(post.updatedAt).toLocaleDateString('vi-VN') !== post.date && (
+            <>
+              <span className="text-neutral-300 hidden md:inline">•</span>
+              <span className="hidden md:flex items-center gap-1 text-xs text-neutral-400 font-sans" title="Ngày cập nhật gần nhất (GEO)">
+                Cập nhật: {new Date(post.updatedAt).toLocaleDateString('vi-VN')}
+              </span>
+            </>
+          )}
         </div>
 
         {/* Title */}
@@ -758,13 +1120,18 @@ export default function BlogPost() {
       {/* Featured Cover Image */}
       <section className="max-w-6xl mx-auto px-6 mb-16 post-fade-up">
         <div className="aspect-[21/9] rounded-[2.5rem] overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.04)] relative">
-          <img 
-            src={post.coverImg} 
-            alt={post.title} 
+          <BlogImage
+            src={post.coverImg}
+            alt={post.coverImgAlt || post.title}
             className="w-full h-full object-cover grayscale-[10%]"
           />
           <div className="absolute inset-0 bg-[#bd7a58]/5 mix-blend-multiply"></div>
         </div>
+        {(post.coverImgCaption || post.coverImgSource) && (
+          <p className="text-center text-xs text-neutral-400 mt-3 font-sans font-light">
+            {post.coverImgCaption} {post.coverImgSource && <span className="text-neutral-500 italic ml-1">(Nguồn: {post.coverImgSource})</span>}
+          </p>
+        )}
       </section>
 
       {/* Main content body */}
@@ -831,9 +1198,9 @@ export default function BlogPost() {
               className="group flex flex-col bg-white border border-neutral-200/60 rounded-3xl overflow-hidden shadow-[0_15px_30px_rgba(0,0,0,0.01)] hover:shadow-[0_20px_40px_rgba(0,0,0,0.05)] transition-all duration-500"
             >
               <div className="aspect-[16/10] relative overflow-hidden">
-                <img 
-                  src={rPost.coverImg} 
-                  alt={rPost.title} 
+                <BlogImage
+                  src={rPost.coverImg}
+                  alt={rPost.title}
                   className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                 />
                 <div className="absolute inset-0 bg-[#bd7a58]/5 mix-blend-multiply"></div>

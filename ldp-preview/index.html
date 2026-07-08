@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Active Fox — 5 mẫu LDP tập thử 200K/tuần</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style id="inlined-ldp-css">
+/* Active Fox LDP v2 — "athletic editorial poster". Light theme, 1 accent/trang qua --acc. */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#0c0e10;
+  --body:#565d66;
+  --line:#e6e6e3;
+  --soft:#f5f5f2;
+  --acc:#ff5310;
+  --acc-ink:#fff;
+  --disp:'Anton',sans-serif;
+  --sans:'Be Vietnam Pro',system-ui,sans-serif;
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);color:var(--body);background:#fff;line-height:1.65;font-size:16.5px;-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1280px;margin:0 auto;padding:0 28px}
+
+/* ---------- display type ---------- */
+.d{font-family:var(--disp);font-weight:400;text-transform:uppercase;color:var(--ink);line-height:1.04;letter-spacing:.005em}
+.d .o{color:transparent;-webkit-text-stroke:2.5px var(--ink)}
+.d .a{color:var(--acc)}
+
+/* ---------- topbar ---------- */
+.hd{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.hd .wrap{display:flex;align-items:center;justify-content:space-between;height:62px}
+.hd .logo{font-family:var(--disp);font-size:20px;color:var(--ink);text-transform:uppercase;letter-spacing:.02em}
+.hd .logo b{color:var(--acc);font-weight:400}
+.hd .call{font-size:13.5px;font-weight:700;color:var(--ink)}
+.hd .call span{color:var(--acc)}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;font-family:var(--sans);font-weight:700;font-size:14px;letter-spacing:.07em;text-transform:uppercase;padding:18px 34px;border-radius:8px;border:2px solid transparent;transition:transform .12s,filter .2s,background .2s,color .2s;white-space:nowrap;cursor:pointer}
+.btn:active{transform:translateY(1px) scale(.985)}
+.btn-acc{background:var(--acc);color:var(--acc-ink)}
+.btn-acc:hover{filter:brightness(1.08)}
+.btn-ink{background:var(--ink);color:#fff}
+.btn-ink:hover{background:#000}
+.btn-line{border-color:var(--ink);color:var(--ink);background:transparent}
+.btn-line:hover{background:var(--ink);color:#fff}
+
+/* ---------- promo ticket pill ---------- */
+.tick{display:inline-flex;align-items:center;gap:12px;border:2px dashed var(--acc);color:var(--ink);font-weight:700;font-size:13.5px;letter-spacing:.05em;text-transform:uppercase;padding:10px 20px;border-radius:10px;background:#fff}
+.tick b{color:var(--acc)}
+
+/* ---------- HERO A: type-first, photo below ---------- */
+.heroA{padding:72px 0 0}
+.heroA h1{font-size:clamp(64px,11.5vw,168px);margin:26px 0 8px}
+.heroA .sub{display:flex;gap:40px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;padding:18px 0 40px}
+.heroA .sub p{font-size:18px;max-width:44ch}
+.heroA .cta{display:flex;gap:14px;flex-wrap:wrap}
+.heroA .photo{position:relative}
+.heroA .photo img{width:100%;height:min(66vh,620px);object-fit:cover;border-radius:14px}
+.stamp{position:absolute;top:-34px;right:5%;background:var(--acc);color:var(--acc-ink);font-family:var(--disp);text-transform:uppercase;text-align:center;padding:20px 26px 16px;border-radius:12px;transform:rotate(3deg);box-shadow:0 24px 50px -20px rgba(0,0,0,.35);line-height:1}
+.stamp small{display:block;font-family:var(--sans);font-weight:700;font-size:11px;letter-spacing:.14em;margin-bottom:6px;opacity:.9}
+.stamp .big{font-size:44px}
+
+/* ---------- HERO B: full-bleed photo, headline overlap ---------- */
+.heroB .bleed{height:min(74vh,700px);position:relative;overflow:hidden}
+.heroB .bleed img{width:100%;height:100%;object-fit:cover}
+.heroB .below{position:relative;margin-top:-110px;z-index:2}
+.heroB .panel{background:#fff;border-radius:16px;padding:44px 48px 40px;box-shadow:0 40px 90px -40px rgba(12,14,16,.35)}
+.heroB h1{font-size:clamp(52px,8.5vw,120px);margin:14px 0 10px}
+.heroB .sub{display:flex;gap:36px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.heroB .sub p{font-size:17.5px;max-width:44ch}
+.heroB .cta{display:flex;gap:14px;flex-wrap:wrap}
+
+/* ---------- marquee ---------- */
+.mq{overflow:hidden;background:var(--acc);color:var(--acc-ink);padding:16px 0;margin:76px 0 0}
+.mq .track{display:flex;gap:0;white-space:nowrap;width:max-content;animation:mq 26s linear infinite}
+.mq span{font-family:var(--disp);text-transform:uppercase;font-size:22px;letter-spacing:.03em;padding-right:56px}
+.mq span::after{content:"✦";margin-left:56px;font-size:16px;vertical-align:middle}
+@keyframes mq{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.mq .track{animation:none}}
+
+/* ---------- big stats ---------- */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.stats>div{padding:46px 32px;border-left:1px solid var(--line)}
+.stats>div:first-child{border-left:0}
+.stats b{display:block;font-family:var(--disp);font-weight:400;font-size:clamp(52px,5vw,76px);color:var(--ink);line-height:1;margin-bottom:10px}
+.stats b i{font-style:normal;color:var(--acc)}
+.stats span{font-size:14.5px;line-height:1.5;display:block;max-width:24ch}
+
+/* ---------- section shell ---------- */
+.sec{padding:96px 0}
+.sec-soft{background:var(--soft)}
+.shead{display:flex;align-items:flex-end;justify-content:space-between;gap:32px;flex-wrap:wrap;margin-bottom:56px}
+.shead h2{font-family:var(--disp);font-weight:400;text-transform:uppercase;color:var(--ink);font-size:clamp(38px,5vw,68px);line-height:1.04}
+.shead h2 .a{color:var(--acc)}
+.shead p{font-size:16.5px;max-width:40ch}
+
+/* ---------- editorial program rows ---------- */
+.rows{border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:110px 1fr 340px;gap:36px;align-items:center;padding:34px 0;border-bottom:1px solid var(--line)}
+.row .no{font-family:var(--disp);font-size:44px;color:transparent;-webkit-text-stroke:1.8px var(--ink);line-height:1}
+.row h3{font-family:var(--disp);font-weight:400;text-transform:uppercase;color:var(--ink);font-size:clamp(24px,2.6vw,36px);margin-bottom:8px;line-height:1.08}
+.row p{font-size:15.5px;max-width:56ch}
+.row img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px}
+
+/* ---------- photo duo strip ---------- */
+.duo{display:grid;grid-template-columns:1.35fr 1fr;gap:18px}
+.duo img{width:100%;height:460px;object-fit:cover;border-radius:14px}
+
+/* ---------- split ---------- */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
+.split img{width:100%;aspect-ratio:4/4.4;object-fit:cover;border-radius:14px}
+.split h2{font-family:var(--disp);font-weight:400;text-transform:uppercase;color:var(--ink);font-size:clamp(32px,3.8vw,52px);line-height:1.06;margin-bottom:28px}
+.ticks{list-style:none;display:grid;gap:0;border-top:1px solid var(--line)}
+.ticks li{display:flex;gap:16px;padding:18px 0;border-bottom:1px solid var(--line);font-size:16px;color:var(--body)}
+.ticks li b{color:var(--ink);font-weight:700}
+.ticks li::before{content:"";flex:0 0 26px;height:26px;margin-top:1px;border-radius:8px;background:var(--acc);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/16px no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/16px no-repeat}
+
+/* ---------- PRICE poster ---------- */
+.price-sec{padding:100px 0;background:var(--soft);position:relative;overflow:hidden}
+.price-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:64px;align-items:center}
+.price-big{font-family:var(--disp);text-transform:uppercase;color:var(--ink);line-height:.95;font-size:clamp(88px,14vw,210px)}
+.price-big .a{color:var(--acc)}
+.price-big small{display:block;font-size:clamp(22px,3vw,40px);color:var(--body);-webkit-text-stroke:0;letter-spacing:.02em;margin-top:6px}
+.price-list{list-style:none;margin:34px 0 10px;border-top:1px solid var(--line)}
+.price-list li{padding:15px 0;border-bottom:1px solid var(--line);font-size:16px;color:var(--ink);display:flex;gap:14px}
+.price-list li::before{content:counter(pl,decimal-leading-zero);counter-increment:pl;font-family:var(--disp);color:var(--acc);font-size:18px;min-width:34px}
+.price-list{counter-reset:pl}
+.price-note{font-size:13px;color:#8a9099}
+
+/* ---------- form ---------- */
+.form-card{background:var(--ink);border-radius:18px;padding:44px 40px;color:#fff}
+.form-card h3{font-family:var(--disp);font-weight:400;text-transform:uppercase;font-size:30px;line-height:1.1;margin-bottom:8px}
+.form-card>p{font-size:14px;color:#b7bcc3;margin-bottom:28px}
+.fg{margin-bottom:20px}
+.fg label{display:block;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#9aa0a8;margin-bottom:8px}
+.fg input,.fg select{width:100%;background:transparent;border:0;border-bottom:2px solid #3a3f45;padding:10px 2px 12px;font:inherit;font-size:17px;color:#fff;border-radius:0}
+.fg select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.4'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 4px center}
+.fg select option{color:#111}
+.fg input::placeholder{color:#5c636b}
+.fg input:focus,.fg select:focus{outline:none;border-bottom-color:var(--acc)}
+.form-card .btn{width:100%;margin-top:8px}
+.form-ok{display:none;text-align:center;padding:44px 8px}
+.form-ok b{display:block;font-family:var(--disp);font-weight:400;text-transform:uppercase;font-size:26px;margin-bottom:10px}
+.form-ok p{font-size:14.5px;color:#b7bcc3}
+
+/* ---------- locations / footer ---------- */
+.locs{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.loc{border:1px solid var(--line);border-radius:14px;padding:30px;background:#fff}
+.loc b{display:block;font-family:var(--disp);font-weight:400;text-transform:uppercase;color:var(--ink);font-size:22px;margin-bottom:6px}
+.loc span{font-size:15px}
+.loc .k{color:var(--acc);font-weight:700;font-size:12px;letter-spacing:.12em;text-transform:uppercase;display:block;margin-bottom:12px}
+.ft{border-top:1px solid var(--line);padding:36px 0;font-size:13.5px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.ft b{color:var(--ink)}
+
+/* ---------- mobile CTA bar ---------- */
+.mbar{position:fixed;left:0;right:0;bottom:0;z-index:70;display:none;background:#fff;border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.mbar .btn{width:100%;padding:16px}
+
+/* ---------- reveal ---------- */
+@media (prefers-reduced-motion:no-preference){
+  .rv{opacity:0;transform:translateY(26px);transition:opacity .8s cubic-bezier(.16,1,.3,1),transform .8s cubic-bezier(.16,1,.3,1)}
+  .rv.in{opacity:1;transform:none}
+}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .sec{padding:68px 0}
+  .row{grid-template-columns:64px 1fr;gap:20px}
+  .row img{grid-column:2;margin-top:6px}
+  .row .no{font-size:30px}
+  .split,.price-grid{grid-template-columns:1fr;gap:40px}
+  .duo{grid-template-columns:1fr}
+  .duo img{height:300px}
+  .split img{aspect-ratio:16/11}
+  .heroA .photo img{height:46vh}
+  .heroB .panel{padding:30px 24px}
+  .heroB .below{margin-top:-70px}
+  .stamp{top:-24px;right:4%;padding:14px 18px 12px}
+  .stamp .big{font-size:32px}
+  .stats>div{border-left:0;border-top:1px solid var(--line);padding:30px 4px}
+  .stats>div:first-child{border-top:0}
+  .locs{grid-template-columns:1fr}
+  .mbar{display:block}
+  body{padding-bottom:76px}
+  .form-card{padding:32px 24px}
+}
+
+</style>
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin:52px 0 80px}
+.tile{border:1px solid var(--line);border-radius:14px;padding:34px 30px;transition:border-color .2s,box-shadow .2s;display:block;background:#fff}
+.tile:hover{border-color:var(--tile);box-shadow:0 24px 50px -30px var(--tile)}
+.tile .sw{width:52px;height:52px;border-radius:10px;background:var(--tile);margin-bottom:22px}
+.tile h3{font-family:var(--disp);font-weight:400;text-transform:uppercase;color:var(--ink);font-size:26px;margin-bottom:8px;line-height:1.1}
+.tile p{font-size:14.5px}
+.tile span{display:inline-block;margin-top:18px;font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--tile)}
+</style>
+</head>
+<body>
+<section class="heroA" style="padding-top:64px">
+  <div class="wrap">
+    <span class="tick">Bản demo nội bộ — <b>chưa public</b></span>
+    <h1 class="d" style="font-size:clamp(48px,8vw,110px)">5 mẫu LDP<br><span class="o">tập thử 200K/tuần.</span></h1>
+    <div class="sub"><p>Mỗi lớp một trang, tone trắng, accent riêng. Form đăng ký là demo, chưa nối hệ thống.</p></div>
+    <div class="grid">
+      <a class="tile" style="--tile:#ff5310" href="fox-strength.html"><span class="sw"></span><h3>Fox Strength</h3><p>Hero poster + stamp 200K + editorial rows.</p><span>Xem mẫu →</span></a>
+      <a class="tile" style="--tile:#1d4ed8" href="fox-run.html"><span class="sw"></span><h3>Fox Run</h3><p>Full-bleed hero + panel overlap + 3 nền tảng.</p><span>Xem mẫu →</span></a>
+      <a class="tile" style="--tile:#0e9f6e" href="do-khop.html"><span class="sw"></span><h3>Độ Khớp</h3><p>Hero poster + 3 persona rows.</p><span>Xem mẫu →</span></a>
+      <a class="tile" style="--tile:#e11d48" href="hybrid-training.html"><span class="sw"></span><h3>Hybrid Training</h3><p>Duo-photo hero + stats khổ lớn.</p><span>Xem mẫu →</span></a>
+      <a class="tile" style="--tile:#d97706" href="hyrox.html"><span class="sw"></span><h3>HYROX</h3><p>Full-bleed hero + 4 trạm thi đấu.</p><span>Xem mẫu →</span></a>
+    </div>
+  </div>
+</section>
+<footer class="wrap ft">
+  <div><b>Active Fox</b> — bản demo LDP, không index bởi Google</div>
+</footer>
+</body>
+</html>

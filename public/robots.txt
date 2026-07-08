@@ -1,4 +1,33 @@
 User-agent: *
 Allow: /
 
+# GEO: cho phép AI crawlers đọc content để trích dẫn (ChatGPT, Claude, Perplexity, Gemini)
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-Web
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+# Không index trang quản trị
+User-agent: *
+Disallow: /cms
+
 Sitemap: https://activefox.vn/sitemap.xml

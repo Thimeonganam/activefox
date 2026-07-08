@@ -22,7 +22,8 @@ export default defineConfig(({mode}) => {
     },
     build: {
       outDir: 'dist',
-      minify: false,
+      minify: 'esbuild',
+      cssMinify: true,
     },
   };
 });

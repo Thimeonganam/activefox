@@ -15,8 +15,8 @@ export default function Home() {
   return (
     <main className="w-full bg-black text-white">
       <SEO 
-        title="Trang Chủ | Active Fox"
-        description="Khám phá Active Fox - Nền tảng huấn luyện thể chất bài bản: Fox Strength, Fox Run, Fox Hybrid, Trị Liệu."
+        title="Active Fox - Tổ hợp Tập luyện - Trị liệu - Phục hồi - Làm đẹp"
+        description="Khám phá Active Fox - Tổ hợp huấn luyện thể chất bài bản tại TP.HCM: Fox Strength, Fox Run, Hybrid Training, Phục hồi & Trị liệu y sinh học, và Chăm sóc sắc đẹp."
         path="/"
       />
       <HomeHero />
@@ -568,14 +568,15 @@ function HomeRecentBlog() {
     fetchRecent();
   }, []);
 
-  if (recentPosts.length === 0) return null;
-
   useGSAP(() => {
+    if (recentPosts.length === 0) return;
     gsap.fromTo(ref.current, 
       { opacity: 0 },
       { opacity: 1, duration: 1.2, ease: "power2.out", scrollTrigger: { trigger: ref.current, start: "top 80%" } }
     );
   }, { scope: ref, dependencies: [recentPosts] });
+
+  if (recentPosts.length === 0) return null;
 
   return (
     <section ref={ref} className="py-24 bg-[#fdfbf9] text-[#1a100c] border-t border-neutral-200">

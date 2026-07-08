@@ -26,7 +26,18 @@ export const parseMarkdownToHTML = (md: string): string => {
     let processedLine = line.replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-[#2c1d11]">$1</strong>');
     
     // Process inline links: [Link Text](URL) -> <a href="URL" ...>Link Text</a>
-    processedLine = processedLine.replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" rel="noreferrer" class="text-brand-orange hover:underline font-semibold transition-colors">$1</a>');
+    // Internal links (relative path or activefox.vn) open in the same tab and stay
+    // followable so internal link equity flows; external links open in a new tab.
+    processedLine = processedLine.replace(/\[(.*?)\]\((.*?)\)/g, (_m, text: string, url: string) => {
+      const cls = 'text-brand-orange hover:underline font-semibold transition-colors';
+      const isInternal = /^\//.test(url) || /^(https?:\/\/)?(www\.)?activefox\.vn/i.test(url);
+      if (isInternal) {
+        let href = url.replace(/^(https?:\/\/)?(www\.)?activefox\.vn/i, '');
+        if (!href) href = '/';
+        return `<a href="${href}" class="${cls}">${text}</a>`;
+      }
+      return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="${cls}">${text}</a>`;
+    });
     
     const trimmed = processedLine.trim();
 
