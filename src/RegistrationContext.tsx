@@ -16,13 +16,20 @@ export function useRegistration() {
 }
 
 // Danh sách dịch vụ để khách chọn trong form đăng ký (khớp với menu "Dịch Vụ").
-const SERVICE_OPTIONS = [
-  "Group Training",
-  "Gym",
-  "Kid — NextGen Foundation",
-  "Phục hồi & Trị liệu",
-  "Tư vấn chung",
+// `packageId` là ID gói dịch vụ Actiwell (GET /integrations/booking-requests/packages),
+// gửi lên API dưới tên trường `preferred_service_id`. Dịch vụ không có packageId thì bỏ qua trường này.
+const SERVICE_OPTIONS: { label: string; packageId?: number }[] = [
+  { label: "Group Training", packageId: 1061 },        // Coaching nhóm 1 buổi
+  { label: "Gym", packageId: 1059 },                   // Membership (Limited) 6 tháng
+  { label: "Kid — NextGen Foundation" },               // chưa có gói tương ứng
+  { label: "Phục hồi & Trị liệu", packageId: 1037 },   // Sports Massage 90 Phút 1 buổi
+  { label: "Tư vấn chung" },                           // tư vấn chung, không gắn gói
 ];
+
+// Tra ID gói dịch vụ từ nhãn dịch vụ đã chọn.
+function getPreferredServiceId(service: string): number | undefined {
+  return SERVICE_OPTIONS.find((o) => o.label === service)?.packageId;
+}
 
 // Ánh xạ tên khoá/CTA (openModal("...")) sang 1 dịch vụ để chọn sẵn trong form.
 function mapCourseToService(course: string): string {
@@ -56,32 +63,83 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
 
     const formData = new FormData(e.currentTarget);
 
-    const data = {
-      name: formData.get("name"),
-      phone: formData.get("phone"),
-      service: formData.get("service") || "",
-      timestamp: new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })
+    const name = formData.get("name");
+    const phone = formData.get("phone");
+    const service = (formData.get("service") as string) || "";
+    const timestamp = new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+
+    // Unique reference for each booking request (also usable as idempotency key).
+    const externalId = `lp-req-${crypto.randomUUID()}`;
+
+    // Actiwell package ID for the selected service (undefined when the service has no package).
+    const preferredServiceId = getPreferredServiceId(service);
+
+    // Note captures which service the person is interested in (goes to the "Ghi chú" column).
+    const note = service ? `Dịch vụ quan tâm: ${service}` : "";
+
+    // Data shape for the Google Sheets fallback (unchanged behaviour).
+    const sheetData = { name, phone, service, note, timestamp, external_id: externalId };
+
+    // Fallback: push to the Google Sheets webhook (best-effort, opaque response).
+    const sendToGoogleSheets = async () => {
+      const webhookUrl = import.meta.env.VITE_GOOGLE_SHEETS_WEBHOOK;
+
+      if (!webhookUrl) {
+        console.warn("Không tìm thấy VITE_GOOGLE_SHEETS_WEBHOOK trong file .env, mô phỏng gửi thành công.");
+        setTimeout(() => setStatus("success"), 1500);
+        return;
+      }
+
+      try {
+        await fetch(webhookUrl, {
+          method: "POST",
+          mode: "no-cors",
+          body: JSON.stringify(sheetData),
+          headers: { "Content-Type": "text/plain;charset=utf-8" }
+        });
+        setStatus("success");
+      } catch (error) {
+        console.error("Google Sheets fallback error:", error);
+        setStatus("error");
+      }
     };
 
-    const webhookUrl = import.meta.env.VITE_GOOGLE_SHEETS_WEBHOOK;
+    // Primary: push to the Actiwell booking-requests API.
+    const apiKey = import.meta.env.VITE_ACTIWELL_API_KEY;
+    const apiEndpoint =
+      import.meta.env.VITE_ACTIWELL_ENDPOINT ||
+      "https://api.actiwell.co/api/v1/integrations/booking-requests";
 
-    if (!webhookUrl) {
-      console.warn("Không tìm thấy VITE_GOOGLE_SHEETS_WEBHOOK trong file .env, mô phỏng gửi thành công.");
-      setTimeout(() => setStatus("success"), 1500);
+    if (!apiKey) {
+      console.warn("Không tìm thấy VITE_ACTIWELL_API_KEY trong file .env, dùng Google Sheets.");
+      await sendToGoogleSheets();
       return;
     }
 
     try {
-      await fetch(webhookUrl, {
+      const res = await fetch(apiEndpoint, {
         method: "POST",
-        mode: "no-cors",
-        body: JSON.stringify(data),
-        headers: { "Content-Type": "text/plain;charset=utf-8" }
+        headers: {
+          "Content-Type": "application/json",
+          "X-Actiwell-Api-Key": apiKey
+        },
+        body: JSON.stringify({
+          customer_name: name,
+          customer_phone: phone,
+          external_id: externalId,
+          // Chỉ gửi khi dịch vụ được chọn có gói tương ứng.
+          ...(preferredServiceId !== undefined && { preferred_service_id: preferredServiceId })
+        })
       });
+
+      if (!res.ok) {
+        throw new Error(`Actiwell API responded ${res.status}`);
+      }
+
       setStatus("success");
     } catch (error) {
-      console.error("Form submission error:", error);
-      setStatus("error");
+      console.error("Actiwell API error, falling back to Google Sheets:", error);
+      await sendToGoogleSheets();
     }
   };
 
@@ -197,7 +255,7 @@ export function RegistrationProvider({ children }: { children: ReactNode }) {
                                   >
                                     <option value="">Dịch vụ quan tâm (tuỳ chọn)</option>
                                     {SERVICE_OPTIONS.map((s) => (
-                                      <option key={s} value={s}>{s}</option>
+                                      <option key={s.label} value={s.label}>{s.label}</option>
                                     ))}
                                   </select>
                                   <svg className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 w-4 h-4 text-black/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round"/></svg>
