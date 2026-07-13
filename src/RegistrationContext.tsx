@@ -22,7 +22,7 @@ const SERVICE_OPTIONS: { label: string; packageId?: number }[] = [
   { label: "Group Training", packageId: 1061 },        // Coaching nhóm 1 buổi
   { label: "Gym", packageId: 1059 },                   // Membership (Limited) 6 tháng
   { label: "Kid — NextGen Foundation" },               // chưa có gói tương ứng
-  { label: "Phục hồi & Trị liệu", packageId: 1037 },   // Sports Massage 90 Phút 1 buổi
+  { label: "Phục hồi & Trị liệu", packageId: 1056 },   // Sports Massage 60 Phút 1 buổi
   { label: "Tư vấn chung" },                           // tư vấn chung, không gắn gói
 ];
 
