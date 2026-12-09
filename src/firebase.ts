@@ -2,6 +2,7 @@ import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
+import { getFunctions } from 'firebase/functions';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -16,3 +17,9 @@ const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, import.meta.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID);
 export const auth = getAuth(app);
 export const storage = getStorage(app);
+// Mặc định SDK tự thử lại tới 10 phút khi bucket lỗi/mất mạng nên người dùng thấy "đang tải" mãi.
+// Rút còn 30 giây để báo lỗi sớm.
+storage.maxUploadRetryTime = 30_000;
+storage.maxOperationRetryTime = 30_000;
+// Tạo khi cần (chỉ dashboard SEO gọi), để lỗi khởi tạo Functions không làm sập cả website.
+export const getCloudFunctions = () => getFunctions(app, 'asia-southeast1');

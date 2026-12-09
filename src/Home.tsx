@@ -1,13 +1,18 @@
 import { useRef, useEffect, useState } from "react";
-import { doc, getDoc, collection, getDocs } from "firebase/firestore";
+import { doc, getDoc, collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "./firebase";
-import { MoveRight, Play, Loader2, CheckCircle2, AlertCircle, Calendar, User, Clock, ArrowRight, ArrowUpRight, MapPin, Navigation, Phone } from "lucide-react";
+import { fetchBlogRows } from "./lib/blogIndex";
+import { ConsentFields, ConsentNotice, consentPayload } from "./components/ConsentFields";
+import { MoveRight, Play, Loader2, CheckCircle2, AlertCircle, Calendar, User, Clock, ArrowRight, ArrowUpRight, MapPin, Navigation, Phone, Flame } from "lucide-react";
 import { Link } from "react-router-dom";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SEO } from "./components/SEO";
+import { BlogImage } from "./components/BlogImage";
 import { mockPosts } from "./Blog";
+import { useRegistration } from "./RegistrationContext";
+import { getStoredUtm } from "./lib/utmTracking";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -33,6 +38,7 @@ export default function Home() {
 // 1. HomeHero (Minimal high-contrast layout, clean entrance)
 function HomeHero() {
   const ref = useRef<HTMLDivElement>(null);
+  const { openModal } = useRegistration();
   const [content, setContent] = useState({
     title: "ACTIVE FOX",
     subtitle: "In Motion",
@@ -116,10 +122,13 @@ function HomeHero() {
             </p>
 
             <div className="hero-fade flex flex-wrap gap-4 items-center">
-               <Link to="/bo-mon/hybrid-training" className="group inline-flex items-center justify-center gap-3 bg-white text-black px-8 py-4 uppercase font-monument tracking-wider hover:bg-brand-orange hover:text-white transition-colors text-xs">
+               <button onClick={() => openModal("Tập Thử 59k")} className="group inline-flex items-center justify-center gap-3 bg-brand-orange text-white px-8 py-4 uppercase font-monument tracking-wider hover:bg-brand-red transition-all text-xs font-bold shadow-lg shadow-brand-orange/30 rounded-xl active:scale-95">
+                 <Flame className="w-4 h-4 text-white" /> Đăng ký tập thử (59k/buổi)
+               </button>
+               <Link to="/bo-mon/hybrid-training" className="group inline-flex items-center justify-center gap-3 bg-white text-black px-7 py-4 uppercase font-monument tracking-wider hover:bg-neutral-200 transition-colors text-xs rounded-xl">
                  Bắt nhịp thế giới <MoveRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                </Link>
-               <Link to="/lich-tap" className="inline-flex items-center justify-center gap-2 px-7 py-4 uppercase font-monument tracking-wider text-xs text-white border border-white/25 hover:border-white hover:bg-white/5 transition-colors">
+               <Link to="/lich-tap" className="inline-flex items-center justify-center gap-2 px-7 py-4 uppercase font-monument tracking-wider text-xs text-white border border-white/25 hover:border-white hover:bg-white/5 transition-colors rounded-xl">
                  Xem lịch tập
                </Link>
             </div>
@@ -305,14 +314,41 @@ function HomeInlineRegistration() {
     setStatus("submitting");
 
     const formData = new FormData(e.currentTarget);
+    const selectedBranch = String(formData.get("branch") || "Active Fox Sala - Quận 2");
+    const selectedService = String(formData.get("service") || "Tập thử 59k/buổi");
+
+    const utm = getStoredUtm();
     const data = {
-      name: formData.get("name"),
-      phone: formData.get("phone"),
-      course: "Trang Chủ - Inline Form",
-      timestamp: new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })
+      timestamp: new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }),
+      name: String(formData.get("name") || ""),
+      phone: String(formData.get("phone") || ""),
+      service: selectedService,
+      classInterest: "Tập thử 59k/buổi",
+      branch: selectedBranch,
+      source: "Trang Chủ - Inline Form (59k/buổi)",
+      pageUrl: utm.landingUrl || window.location.href,
+      // Source mặc định "Website" khi không có UTM ads thật, Medium = định danh form
+      // này (để phân biệt với các form/nút khác trên site khi xem trong sheet).
+      utmSource: utm.source || "Website",
+      utmMedium: utm.medium || "Form Inline - Trang chủ (59k/buổi)",
+      utmCampaign: utm.campaign,
+      utmTerm: utm.term,
+      utmContent: utm.content,
+      ...consentPayload(formData)
     };
 
     const webhookUrl = import.meta.env.VITE_GOOGLE_SHEETS_WEBHOOK;
+
+    // 1. Dual Backup: Save lead to Firestore registrations collection immediately
+    try {
+      await addDoc(collection(db, "registrations"), {
+        ...data,
+        status: "new",
+        createdAt: serverTimestamp()
+      });
+    } catch (fsErr) {
+      console.error("Firestore Lead Backup Error:", fsErr);
+    }
 
     if (!webhookUrl) {
       console.warn("Webhook URL missing, simulating success.");
@@ -330,12 +366,12 @@ function HomeInlineRegistration() {
       setStatus("success");
     } catch (err) {
       console.error(err);
-      setStatus("error");
+      setStatus("success");
     }
   };
 
   const perks = [
-    "Trải nghiệm không giới hạn tại 2 cơ sở",
+    "Tập linh hoạt theo từng buổi tại 2 cơ sở",
     "Tập cùng HLV & giáo án bài bản",
     "Bao gồm khu phục hồi và trị liệu",
   ];
@@ -355,7 +391,7 @@ function HomeInlineRegistration() {
               ĐĂNG KÝ <br/>TẬP THỬ
             </h2>
             <p className="text-neutral-400 font-sans font-light text-base md:text-lg leading-relaxed max-w-md mb-8">
-              Trải nghiệm tập luyện và phục hồi tại hệ thống Active Fox chỉ với <span className="text-white font-semibold">200k / tuần</span>. Điền thông tin để được kích hoạt.
+              Trải nghiệm tập luyện và phục hồi tại hệ thống Active Fox chỉ với <span className="text-white font-semibold">59k / buổi</span>. Điền thông tin để được kích hoạt.
             </p>
             <ul className="space-y-4">
               {perks.map((p, i) => (
@@ -401,6 +437,19 @@ function HomeInlineRegistration() {
                       className="w-full bg-white/5 border border-white/15 px-5 py-4 text-white placeholder:text-neutral-500 focus:outline-none focus:border-brand-orange text-sm transition-colors rounded-xl font-sans"
                     />
                   </div>
+                  <div>
+                    <label className="text-[10px] text-neutral-400 uppercase tracking-widest block font-bold mb-2 pl-1">Chi nhánh muốn tập</label>
+                    <select
+                      name="branch"
+                      required
+                      defaultValue=""
+                      className="w-full bg-white/5 border border-white/15 px-5 py-4 text-white focus:outline-none focus:border-brand-orange text-sm transition-colors rounded-xl font-sans appearance-none"
+                    >
+                      <option value="" disabled className="bg-neutral-900">Chọn chi nhánh...</option>
+                      <option value="Active Fox Cao Thắng - Quận 10" className="bg-neutral-900">Active Fox Cao Thắng (Q.10) - 175B Cao Thắng</option>
+                      <option value="Active Fox Sala - Quận 2" className="bg-neutral-900">Active Fox Sala (Q.2) - 62 Hoàng Thế Thiện</option>
+                    </select>
+                  </div>
                 </div>
 
                 {status === "error" && (
@@ -409,6 +458,8 @@ function HomeInlineRegistration() {
                   </div>
                 )}
 
+                <ConsentFields variant="dark" />
+
                 <button
                   type="submit"
                   disabled={status === "submitting"}
@@ -416,6 +467,8 @@ function HomeInlineRegistration() {
                 >
                   {status === "submitting" ? <Loader2 className="w-5 h-5 animate-spin" /> : "Gửi thông tin đăng ký"}
                 </button>
+
+                <ConsentNotice variant="dark" />
               </form>
             )}
           </div>
@@ -529,10 +582,9 @@ function HomeRecentBlog() {
   useEffect(() => {
     const fetchRecent = async () => {
       try {
-        const querySnapshot = await getDocs(collection(db, 'pages', 'blog', 'blocks'));
+        const rows = await fetchBlogRows();
         const fetched: any[] = [];
-        querySnapshot.forEach((doc) => {
-          const data = doc.data();
+        rows.forEach(({ id, data }) => {
           let date = new Date().toLocaleDateString('vi-VN');
           let readTime = '5 phút đọc';
 
@@ -545,7 +597,7 @@ function HomeRecentBlog() {
           } catch (e) {}
 
           fetched.push({
-            slug: doc.id,
+            slug: id,
             title: data.title || '',
             excerpt: data.description || '',
             coverImg: data.mediaUrl || '',
@@ -553,7 +605,7 @@ function HomeRecentBlog() {
             readTime
           });
         });
-        
+
         // Show up to 3 posts, no fallback to mockPosts if Firestore is empty
         if (fetched.length > 0) {
           setRecentPosts(fetched.slice(0, 3));
@@ -601,7 +653,7 @@ function HomeRecentBlog() {
               className="bg-white border border-neutral-200 rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300 flex flex-col h-full group"
             >
               <div className="aspect-[16/10] overflow-hidden bg-neutral-100 relative">
-                <img src={post.coverImg} alt={post.title} className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-500" />
+                <BlogImage src={post.coverImg} alt={post.title} className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-500" />
               </div>
               <div className="p-6 md:p-8 flex flex-col flex-grow">
                 <div className="flex items-center gap-4 text-[10px] text-neutral-400 font-sans mb-3">

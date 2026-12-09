@@ -4,95 +4,142 @@ import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { MapPin, Clock, User, ArrowRight } from "lucide-react";
 import { SEO } from "./components/SEO";
+import { useRegistration } from "./RegistrationContext";
 
 gsap.registerPlugin(ScrollTrigger);
 
-// Mock data structured from the user's image
+// Lịch tuần 24/08 - 30/08, cập nhật từ ảnh lịch tập chính thức
 const scheduleData = {
   sala: [
     {
       day: "MONDAY",
-      date: "20/04",
+      date: "24/08",
       classes: [
-        { time: "19:15 - 20:00", name: "ĐỘ KHỚP FOR RUN/TRAIL", type: "Mobility", coach: "DONNIE" }
+        { time: "12:00 - 13:00", name: "FOX STRENGTH (Thân trên)", type: "Strength", coach: "DONNIE - TEAN" },
+        { time: "18:00 - 19:00", name: "HYROX", type: "Hyrox", coach: "DONNIE - TEAN" },
+        { time: "19:15 - 20:15", name: "FOX STRENGTH (Toàn thân)", type: "Strength", coach: "KIRA - HOÀNG" },
+        { time: "19:15 - 20:15", name: "ĐỘ KHỚP FOR RUN/TRAIL (Hip & Core)", type: "Mobility", coach: "DONNIE - TEAN" }
       ]
     },
     {
       day: "TUESDAY",
-      date: "21/04",
+      date: "25/08",
       classes: [
-        { time: "18:00 - 19:00", name: "ĐỘ KHỚP x SNR", type: "Mobility", coach: "ROGER" },
-        { time: "18:00 - 19:00", name: "FOX STRENGTH", type: "Strength", coach: "DONNIE" },
-        { time: "19:00 - 20:00", name: "FOX RUN", type: "Cardio", coach: "DONNIE" }
+        { time: "12:00 - 13:00", name: "HYROX", type: "Hyrox", coach: "NÔM - HOÀNG" },
+        { time: "18:00 - 19:00", name: "ĐỘ KHỚP FOR RUN/TRAIL (Foot & Knee)", type: "Mobility", coach: "NÔM - HOÀNG" },
+        { time: "19:15 - 20:15", name: "FOX RUN", type: "Cardio", coach: "KIRA" },
+        { time: "19:15 - 20:15", name: "HYROX", type: "Hyrox", coach: "NÔM - HOÀNG" }
       ]
     },
     {
       day: "WEDNESDAY",
-      date: "22/04",
+      date: "26/08",
       classes: [
-        { time: "18:00 - 19:00", name: "FOX HYBRID TRAINING", type: "Hybrid", coach: "NôM" },
-        { time: "19:15 - 20:00", name: "ĐỘ KHỚP FOR RUN/TRAIL", type: "Mobility", coach: "MASTER ALEX & NôM" }
+        { time: "12:00 - 13:00", name: "FOX HYBRID TRAINING", type: "Hybrid", coach: "NÔM - ZENITH" },
+        { time: "18:00 - 19:00", name: "HYROX", type: "Hyrox", coach: "NÔM - JOHNNY LƯU" },
+        { time: "19:15 - 20:15", name: "ĐỘ KHỚP FOR RUN/TRAIL (Hip & Core)", type: "Mobility", coach: "MASTER ALEX - NÔM" },
+        { time: "19:15 - 20:15", name: "FOX STRENGTH (Toàn thân)", type: "Strength", coach: "KIRA - TEAN" }
       ]
     },
     {
       day: "THURSDAY",
-      date: "23/04",
+      date: "27/08",
       classes: [
-        { time: "18:00 - 19:00", name: "FOX RUN", type: "Cardio", coach: "DONNIE" },
-        { time: "19:15 - 20:00", name: "FOX HYBRID TRAINING", type: "Hybrid", coach: "DONNIE" }
+        { time: "12:00 - 13:00", name: "ĐỘ KHỚP FOR RUN/TRAIL (Foot & Knee)", type: "Mobility", coach: "DONNIE - KIRA" },
+        { time: "18:00 - 19:00", name: "FOX STRENGTH (Thân trên)", type: "Strength", coach: "BRIAN - JOHNNY LƯU" },
+        { time: "19:15 - 20:15", name: "FOX RUN", type: "Cardio", coach: "DONNIE" },
+        { time: "19:15 - 20:15", name: "HYROX", type: "Hyrox", coach: "BRIAN - ZENITH" }
       ]
     },
     {
       day: "FRIDAY",
-      date: "24/04",
+      date: "28/08",
       classes: [
-        { time: "18:00 - 19:00", name: "FOX RUN", type: "Cardio", coach: "NôM" },
-        { time: "19:15 - 20:00", name: "ĐỘ KHỚP FOR RUN/TRAIL", type: "Mobility", coach: "NôM" }
+        { time: "12:00 - 13:00", name: "FOX STRENGTH (Thân dưới)", type: "Strength", coach: "KIRA - MAY" },
+        { time: "18:00 - 19:00", name: "HYROX", type: "Hyrox", coach: "NÔM - HOÀNG" },
+        { time: "19:15 - 20:15", name: "ĐỘ KHỚP FOR RUN/TRAIL (Foot & Knee)", type: "Mobility", coach: "ROGER - JOHNNY LƯU" }
+      ]
+    },
+    {
+      day: "SATURDAY",
+      date: "29/08",
+      classes: [
+        { time: "06:30 - 07:30", name: "HYROX", type: "Hyrox", coach: "DONNIE - HOÀNG" },
+        { time: "18:30 - 19:30", name: "HYROX", type: "Hyrox", coach: "DONNIE - TONY" }
       ]
     },
     {
       day: "SUNDAY",
-      date: "26/04",
+      date: "30/08",
       classes: [
-        { time: "06:00 - 07:00", name: "FOX RUN", type: "Cardio", coach: "NôM" }
+        { time: "06:00 - 07:00", name: "FOX RUN", type: "Cardio", coach: "NÔM" },
+        { time: "06:30 - 07:30", name: "HYROX", type: "Hyrox", coach: "FEAR - BÁO BÁO" },
+        { time: "18:30 - 19:30", name: "HYROX", type: "Hyrox", coach: "NÔM - FUNNY" }
       ]
     }
   ],
   caothang: [
     {
       day: "MONDAY",
-      date: "20/04",
+      date: "24/08",
       classes: [
-        { time: "12:00 - 13:00", name: "FOX STRENGTH - THÂN DƯỚI", type: "Strength", coach: "CAT" },
-        { time: "18:00 - 19:00", name: "HYROX", type: "Hyrox", coach: "BRIAN" },
-        { time: "19:15 - 20:00", name: "ĐỘ KHỚP FOR RUN/TRAIL", type: "Mobility", coach: "ROGER" }
+        { time: "12:00 - 13:00", name: "FOX STRENGTH (Thân trên)", type: "Strength", coach: "NÔM - BULKBEAR" },
+        { time: "18:00 - 19:00", name: "HYROX", type: "Hyrox", coach: "RAIN - HƯNG ALEX" },
+        { time: "19:15 - 20:15", name: "ĐỘ KHỚP FOR RUN/TRAIL (Foot & Knee)", type: "Mobility", coach: "NÔM - CAP" },
+        { time: "19:15 - 20:15", name: "ĐỘ MÔNG", type: "Strength", coach: "ROGER - VIKKI" }
       ]
     },
     {
       day: "TUESDAY",
-      date: "21/04",
+      date: "25/08",
       classes: [
-        { time: "12:00 - 13:00", name: "FOX HYBRID TRAINING", type: "Hybrid", coach: "KIÊN" },
-        { time: "18:00 - 19:00", name: "FOX STRENGTH - THÂN DƯỚI", type: "Strength", coach: "BRIAN" },
-        { time: "19:15 - 20:00", name: "H Y R O X", type: "Hyrox", coach: "KIÊN" }
+        { time: "12:00 - 13:00", name: "FOX HYBRID TRAINING", type: "Hybrid", coach: "DONNIE - BÂUS" },
+        { time: "18:00 - 19:00", name: "FOX STRENGTH (Thân trên)", type: "Strength", coach: "DONNIE - BELLBELL" },
+        { time: "19:15 - 20:15", name: "HYROX", type: "Hyrox", coach: "KIÊN - VIKKI" }
       ]
     },
     {
       day: "WEDNESDAY",
-      date: "22/04",
+      date: "26/08",
       classes: [
-        { time: "12:00 - 13:00", name: "FOX STRENGTH - THÂN TRÊN", type: "Strength", coach: "ROGER" },
-        { time: "18:00 - 19:00", name: "H Y R O X", type: "Hyrox", coach: "BRIAN" },
-        { time: "19:15 - 20:00", name: "ĐỘ KHỚP FOR RUN/TRAIL", type: "Mobility", coach: "ROGER" }
+        { time: "12:00 - 13:00", name: "FOX STRENGTH (Thân dưới)", type: "Strength", coach: "CAT - HƯNG ALEX" },
+        { time: "18:00 - 19:00", name: "FOX HYBRID TRAINING", type: "Hybrid", coach: "RAIN - BULKBEAR" },
+        { time: "19:15 - 20:15", name: "ĐỘ KHỚP PICKLE BALL/TENNIS", type: "Mobility", coach: "ROGER - RAIN" },
+        { time: "19:15 - 20:15", name: "NGỰC VAI", type: "Strength", coach: "CAT - VIKKI" }
       ]
     },
     {
       day: "THURSDAY",
-      date: "23/04",
+      date: "27/08",
       classes: [
-        { time: "12:00 - 13:00", name: "H Y R O X", type: "Hyrox", coach: "LONG" },
-        { time: "18:00 - 19:00", name: "ĐỘ KHỚP FOR PICKLE BALL", type: "Mobility", coach: "ROGER" },
-        { time: "19:15 - 20:00", name: "FOX HYBRID TRAINING", type: "Hybrid", coach: "KIÊN" }
+        { time: "12:00 - 13:00", name: "HYROX", type: "Hyrox", coach: "BRIAN - CAP" },
+        { time: "18:00 - 19:00", name: "FOX STRENGTH (Thân dưới)", type: "Strength", coach: "CAT - CAP" },
+        { time: "19:15 - 20:15", name: "ĐỘ KHỚP FOR RUN/TRAIL (Foot & Knee)", type: "Mobility", coach: "KIÊN - VIKKI" }
+      ]
+    },
+    {
+      day: "FRIDAY",
+      date: "28/08",
+      classes: [
+        { time: "12:00 - 13:00", name: "FOX STRENGTH (Toàn thân)", type: "Strength", coach: "CAT - BELLBELL" },
+        { time: "18:00 - 19:00", name: "HYROX", type: "Hyrox", coach: "BRIAN - BÂUS" },
+        { time: "19:15 - 20:15", name: "ĐỘ KHỚP FOR RUN/TRAIL (Foot & Knee)", type: "Mobility", coach: "MASTER NICK - ATUS" },
+        { time: "19:15 - 20:15", name: "ĐỘ MÔNG", type: "Strength", coach: "RAIN - VIKKI" }
+      ]
+    },
+    {
+      day: "SATURDAY",
+      date: "29/08",
+      classes: [
+        { time: "18:30 - 19:30", name: "FOX HYBRID TRAINING", type: "Hybrid", coach: "ROGER - BULKBEAR" }
+      ]
+    },
+    {
+      day: "SUNDAY",
+      date: "30/08",
+      classes: [
+        { time: "12:00 - 13:00", name: "HYROX", type: "Hyrox", coach: "RAIN - CAP" },
+        { time: "18:30 - 19:30", name: "FOX STRENGTH (Toàn thân)", type: "Strength", coach: "CAP - HƯNG ALEX" }
       ]
     }
   ]
@@ -110,6 +157,7 @@ const getTypeColor = (type: string) => {
 };
 
 export default function Schedule() {
+  const { openModal } = useRegistration();
   const [activeLocation, setActiveLocation] = useState<'sala' | 'caothang'>('sala');
   const containerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -230,7 +278,8 @@ export default function Schedule() {
                   {dayData.classes.map((cls, cIdx) => (
                     <div 
                       key={cIdx} 
-                      className="group relative w-full bg-[#0a0a0a] border border-white/5 rounded-2xl p-6 md:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 hover:border-brand-orange/50 transition-all duration-300 hover:bg-[#111]"
+                      onClick={() => openModal(`${cls.name} [${cls.time}]`)}
+                      className="group relative w-full bg-[#0a0a0a] border border-white/5 rounded-2xl p-6 md:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 hover:border-brand-orange/50 transition-all duration-300 hover:bg-[#111] cursor-pointer"
                     >
                         {/* Hover glow effect */}
                         <div className="absolute inset-0 bg-brand-orange/5 opacity-0 group-hover:opacity-100 transition-opacity rounded-2xl pointer-events-none"></div>
@@ -265,9 +314,14 @@ export default function Schedule() {
                               </div>
                            </div>
                            
-                           {/* Register Arrow */}
-                           <button className="w-12 h-12 rounded-full border border-white/10 flex items-center justify-center group-hover:bg-brand-orange group-hover:border-brand-orange transition-all duration-300">
-                             <ArrowRight className="w-5 h-5 text-white group-hover:-rotate-45 transition-transform duration-300" />
+                           {/* Register Button / Arrow */}
+                           <button 
+                             type="button"
+                             onClick={(e) => { e.stopPropagation(); openModal(`${cls.name} [${cls.time}]`); }}
+                             className="px-4 py-2.5 rounded-full border border-brand-orange/40 bg-brand-orange/10 group-hover:bg-brand-orange text-brand-orange group-hover:text-white font-monument text-[10px] uppercase tracking-wider transition-all duration-300 flex items-center gap-2"
+                           >
+                             <span>Đăng ký</span>
+                             <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                            </button>
                         </div>
                     </div>

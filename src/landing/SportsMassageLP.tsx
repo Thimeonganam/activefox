@@ -5,6 +5,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { LPHeader } from "./components/LPHeader";
 import { LPFooter } from "./components/LPFooter";
 import { LPForm } from "./components/LPForm";
+import MassageBooking from "../components/MassageBooking";
+import { SEO } from "../components/SEO";
 import { ShieldCheck, Dumbbell, Award, HelpCircle, ArrowRight, Zap, Target } from "lucide-react";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -36,8 +38,60 @@ export default function SportsMassageLP() {
     { q: "Sự khác biệt so với massage thư giãn thông thường là gì?", a: "Massage thư giãn chỉ tác động nhẹ trên bề mặt da. Sports Massage tại Active Fox tác động sâu vào các thớ cơ chìm, bóc tách các điểm kết dính mạc cơ (adhesions) và giải tỏa trực tiếp các nốt thắt cơ đau nhức (trigger points) bởi các Coach có kiến thức vật lý trị liệu." }
   ];
 
+  // Schema cho AI/Google: mô tả dịch vụ + địa điểm, và FAQ lấy thẳng từ nội dung
+  // hiển thị trên trang (không bịa thêm) để đủ điều kiện trích dẫn.
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Service",
+      name: "Sports Massage (Massage thể thao)",
+      serviceType: "Sports massage, massage thể thao phục hồi cơ",
+      description:
+        "Liệu trình Sports Massage 60 phút chuyên biệt cho người chơi Pickleball, chạy bộ, đạp xe và tập gym: giải tỏa axit lactic, bóc tách điểm kết dính mạc cơ, tăng biên độ khớp và phòng ngừa chấn thương.",
+      areaServed: { "@type": "City", name: "Thành phố Hồ Chí Minh" },
+      provider: {
+        "@type": "HealthAndBeautyBusiness",
+        name: "Active Fox",
+        url: "https://www.activefox.vn",
+        telephone: "+84377823856",
+        address: [
+          {
+            "@type": "PostalAddress",
+            streetAddress: "175B Cao Thắng",
+            addressLocality: "Phường Hoà Hưng",
+            addressRegion: "TP. Hồ Chí Minh",
+            addressCountry: "VN",
+          },
+          {
+            "@type": "PostalAddress",
+            streetAddress: "62 Hoàng Thế Thiện",
+            addressLocality: "TP. Thủ Đức",
+            addressRegion: "TP. Hồ Chí Minh",
+            addressCountry: "VN",
+          },
+        ],
+      },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: faqs.map((f) => ({
+        "@type": "Question",
+        name: f.q,
+        acceptedAnswer: { "@type": "Answer", text: f.a },
+      })),
+    },
+  ];
+
   return (
     <div ref={containerRef} className="w-full bg-black text-white font-sans selection:bg-brand-orange selection:text-white pt-20">
+      <SEO
+        title="Massage thể thao (Sports Massage) TP.HCM — Active Fox Cao Thắng & Sala"
+        description="Sports Massage 60 phút tại Active Fox: giãn cơ chuyên sâu, đào thải axit lactic, phục hồi sau Pickleball/chạy bộ/gym. 2 cơ sở TP.HCM: 175B Cao Thắng (Quận 10 cũ) và 62 Hoàng Thế Thiện (Thủ Đức). Đặt lịch xem giờ trống trực tuyến."
+        path="/landing/sports-massage"
+        keywords="massage thể thao, sports massage, massage thể thao tphcm, massage quận 10, giãn cơ thể thao, massage phục hồi cơ, massage sau tập gym"
+        jsonLd={jsonLd}
+      />
       <LPHeader />
 
       {/* 1. HERO: TECH-CLINICAL SPLIT */}
@@ -78,13 +132,18 @@ export default function SportsMassageLP() {
           </div>
 
           {/* Right: Inline Form card */}
-          <div className="lg:col-span-5 w-full" id="booking-form">
+          <div className="lg:col-span-5 w-full">
             <div className="relative">
               <div className="absolute -inset-1 bg-gradient-to-r from-brand-orange to-[#bd7a58] rounded-[32px] blur-xl opacity-20 pointer-events-none"></div>
               <LPForm source="Sports Massage LP" offerText="ƯU ĐÃI TRẢI NGHIỆM ĐẶT LỊCH SỚM" />
             </div>
           </div>
         </div>
+      </section>
+
+      {/* 1.5 ĐẶT LỊCH TRỰC TUYẾN - giờ trống thật, đồng bộ lịch coach */}
+      <section id="booking-form" className="bg-[#fdfbf9] py-24 md:py-28">
+        <MassageBooking />
       </section>
 
       {/* 2. CLINICAL DIALOGUE (STRIKING PAIN POINT LIST) */}
@@ -179,7 +238,7 @@ export default function SportsMassageLP() {
                 <span className="w-2 h-2 bg-brand-orange rounded-full"></span>
               </div>
               <span className="text-brand-orange font-monument text-[10px] tracking-wider uppercase block mb-1">04 / BÓC TÁCH MẠC CƠ LÂM SÀNG</span>
-              <h3 className="font-monument text-sm uppercase tracking-wide text-white mb-3">Giải phóng mạc cơ chuyên dụng IASTM</h3>
+              <h3 className="font-monument text-sm uppercase tracking-wide text-white mb-3">Giải phóng mạc cơ chuyên dụng</h3>
               <p className="text-neutral-400 text-xs md:text-sm leading-relaxed font-light">
                 Sử dụng bộ công cụ dao chải thép không gỉ chuyên dụng giúp bóc tách màng bao bọc cơ bị kết dính (fascia adhesions), kích hoạt sự đàn hồi tự nhiên và gia tăng biên độ vận động (ROM).
               </p>

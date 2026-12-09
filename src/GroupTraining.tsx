@@ -57,9 +57,9 @@ export default function GroupTraining() {
       </section>
 
       {/* Classes grid */}
-      <section className="pb-24 px-6 md:px-12">
+      <section className="pb-16 px-6 md:px-12">
         <div className="max-w-7xl mx-auto gt-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {CLASSES.map((c) => (
+          {CLASSES.map((c, ci) => (
             <Link
               key={c.name}
               to={c.to}
@@ -67,7 +67,7 @@ export default function GroupTraining() {
             >
               <div className="absolute inset-0 z-0">
                 <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent z-10" />
-                <img src={c.img} alt={c.name} className="w-full h-full object-cover opacity-55 group-hover:opacity-70 group-hover:scale-105 transition-all duration-700" loading="lazy" />
+                <img src={c.img} alt={c.name} className="w-full h-full object-cover opacity-55 group-hover:opacity-70 group-hover:scale-105 transition-all duration-700" width={800} height={600} decoding="async" loading={ci < 3 ? "eager" : "lazy"} fetchPriority={ci === 0 ? "high" : undefined} />
               </div>
               <div className="relative z-20">
                 <h2 className="text-2xl md:text-3xl font-black uppercase tracking-tight mb-2 leading-none">{c.name}</h2>
@@ -83,9 +83,39 @@ export default function GroupTraining() {
           <div className="gt-card rounded-2xl border border-brand-orange/30 bg-brand-orange/5 min-h-[320px] flex flex-col justify-center items-start p-8">
             <h3 className="text-2xl font-black uppercase tracking-tight mb-3 leading-tight">Chưa biết chọn lớp nào?</h3>
             <p className="text-neutral-300 text-sm font-medium leading-relaxed mb-6">Để đội ngũ Active Fox tư vấn lớp phù hợp với mục tiêu và thể trạng của bạn.</p>
-            <button onClick={() => openModal("Group Training")} className="inline-flex items-center gap-2 bg-brand-orange hover:bg-white hover:text-black text-white px-7 py-3.5 rounded-full text-xs font-bold uppercase tracking-widest transition-all">
+            <button onClick={() => openModal("Group Training")} className="inline-flex items-center gap-2 bg-brand-orange hover:bg-white hover:text-black text-white px-7 py-3.5 rounded-full text-xs font-bold uppercase tracking-widest transition-all font-monument">
               Đăng ký tư vấn <MoveRight className="w-4 h-4" />
             </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Prominent Trial Registration Section for Group Training */}
+      <section className="py-20 px-6 md:px-12 bg-neutral-950 border-t border-white/10 relative overflow-hidden">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-brand-orange/10 blur-[150px] rounded-full pointer-events-none" />
+        <div className="max-w-5xl mx-auto bg-gradient-to-r from-neutral-900 via-black to-neutral-900 border border-brand-orange/40 rounded-3xl p-8 md:p-14 relative z-10 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-10">
+          <div className="space-y-4 max-w-lg">
+            <span className="inline-block px-3.5 py-1 rounded-full bg-brand-orange text-white text-[10px] font-monument uppercase tracking-widest font-bold">
+              Ưu đãi dành cho người mới
+            </span>
+            <h2 className="text-3xl md:text-5xl font-monument uppercase tracking-tight text-white leading-tight">
+              ĐĂNG KÝ TẬP THỬ <br/><span className="text-brand-orange">59K / BUỔI</span>
+            </h2>
+            <p className="text-neutral-300 text-sm md:text-base font-sans font-light leading-relaxed">
+              Tập theo từng buổi, chỉ 59k/buổi, tại tất cả các lớp Group Training (Fox Strength, Fox Run, Độ Khớp, Fox Hybrid Training, HYROX) ở 2 chi nhánh Sala & Cao Thắng.
+            </p>
+          </div>
+
+          <div className="w-full md:w-auto shrink-0 flex flex-col gap-4">
+            <button
+              onClick={() => openModal("Group Training - Tập thử 59k/buổi")}
+              className="px-8 py-5 bg-brand-orange hover:bg-brand-red text-white text-xs font-monument uppercase tracking-widest rounded-2xl transition-all font-bold shadow-xl shadow-brand-orange/30 text-center active:scale-95"
+            >
+              Đăng Ký Tập Thử Group Training
+            </button>
+            <span className="text-[11px] text-neutral-400 text-center font-sans">
+              ⚡ Hỗ trợ 1-1 từ HLV & không ràng buộc hợp đồng
+            </span>
           </div>
         </div>
       </section>

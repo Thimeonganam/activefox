@@ -13,7 +13,7 @@ interface SEOProps {
   keywords?: string;
 }
 
-const SITE_URL = 'https://activefox.vn';
+const SITE_URL = 'https://www.activefox.vn';
 const DEFAULT_IMAGE = `${SITE_URL}/og-image-v2.jpg`;
 
 export function SEO({

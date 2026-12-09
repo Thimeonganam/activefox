@@ -91,25 +91,25 @@ export default function CMSPageEditor() {
   }
 
   if (!pageConfig) {
-    return <div className="p-12 text-center text-neutral-400">Page not found or not configured in CMS.</div>;
+    return <div className="p-12 text-center text-[#78716c]">Page not found or not configured in CMS.</div>;
   }
 
   return (
     <div className="p-6 md:p-12 max-w-4xl mx-auto pb-32">
-      <div className="mb-12 border-b border-white/10 pb-6">
-        <h2 className="text-3xl font-monument uppercase tracking-wider mb-2">{pageConfig.title}</h2>
-        <p className="text-brand-orange text-sm tracking-widest font-bold uppercase">{pageConfig.path}</p>
+      <div className="mb-12 border-b border-[#eceae6] pb-6">
+        <h2 className="text-3xl font-semibold mb-2">{pageConfig.title}</h2>
+        <p className="text-brand-orange text-sm font-bold ">{pageConfig.path}</p>
       </div>
 
       <div className="space-y-16">
         {pageConfig.blocks.map(block => (
-          <div key={block.id} className="bg-neutral-900 border border-white/5 relative">
-            <div className="px-6 py-4 border-b border-white/5 flex justify-between items-center bg-black/40">
-              <h3 className="font-bold uppercase tracking-widest text-[#dcdcdc]">{block.name}</h3>
+          <div key={block.id} className="bg-white border border-[#eceae6] relative">
+            <div className="px-6 py-4 border-b border-[#eceae6] flex justify-between items-center bg-[#f7f6f4]">
+              <h3 className="font-bold text-[#1c1917]">{block.name}</h3>
               <button
                 onClick={() => handleSaveBlock(block)}
                 disabled={saving === block.id}
-                className="flex items-center gap-2 bg-white/10 hover:bg-brand-orange text-white px-4 py-2 text-xs font-bold tracking-widest uppercase transition-all disabled:opacity-50"
+                className="flex items-center gap-2 bg-neutral-100 hover:bg-brand-orange text-[#1c1917] px-4 py-2 text-xs font-bold transition-all disabled:opacity-50"
               >
                 {saving === block.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
                 {saving === block.id ? 'Loading...' : 'Lưu Khu Vực Này'}
@@ -117,7 +117,7 @@ export default function CMSPageEditor() {
             </div>
 
             {success === block.id && (
-              <div className="bg-green-500/20 text-green-400 border-b border-green-500/50 p-3 px-6 flex items-center gap-2 text-xs font-medium">
+              <div className="bg-green-100 text-green-700 border-b border-green-200 p-3 px-6 flex items-center gap-2 text-xs font-medium">
                 <CheckCircle2 className="w-4 h-4" />
                 Đã lưu thành công!
               </div>
@@ -126,7 +126,7 @@ export default function CMSPageEditor() {
             <div className="p-6 md:p-8 space-y-6">
               {block.fields.map(field => (
                 <div key={field.key} className="space-y-2">
-                  <label className="text-xs font-bold text-neutral-400 uppercase tracking-widest block">
+                  <label className="text-xs font-bold text-[#78716c] block">
                     {field.label}
                   </label>
                   
@@ -135,7 +135,7 @@ export default function CMSPageEditor() {
                       rows={5}
                       value={data[block.id]?.[field.key] || ''}
                       onChange={(e) => handleFieldChange(block.id, field.key, e.target.value)}
-                      className="w-full bg-black border border-white/10 px-4 py-3 text-white focus:outline-none focus:border-brand-orange transition-colors resize-y min-h-[100px]"
+                      className="w-full bg-white border border-[#eceae6] px-4 py-3 text-[#1c1917] focus:outline-none focus:border-brand-orange transition-colors resize-y min-h-[100px] rounded-xl"
                     />
                   ) : field.type === 'image' ? (
                     <div>
@@ -144,10 +144,10 @@ export default function CMSPageEditor() {
                         value={data[block.id]?.[field.key] || ''}
                         onChange={(e) => handleFieldChange(block.id, field.key, e.target.value)}
                         placeholder="https://..."
-                        className="w-full bg-black border border-white/10 px-4 py-3 text-white focus:outline-none focus:border-brand-orange transition-colors"
+                        className="w-full bg-white border border-[#eceae6] px-4 py-3 text-[#1c1917] focus:outline-none focus:border-brand-orange transition-colors rounded-xl"
                       />
                       {data[block.id]?.[field.key] && (
-                        <div className="mt-3 relative w-32 h-20 bg-black border border-white/10 overflow-hidden">
+                        <div className="mt-3 relative w-32 h-20 bg-white border border-[#eceae6] overflow-hidden">
                           {data[block.id][field.key].endsWith('.mp4') ? (
                              <video src={data[block.id][field.key]} className="w-full h-full object-cover opacity-50" muted />
                           ) : (
@@ -161,7 +161,7 @@ export default function CMSPageEditor() {
                       type="text" 
                       value={data[block.id]?.[field.key] || ''}
                       onChange={(e) => handleFieldChange(block.id, field.key, e.target.value)}
-                      className="w-full bg-black border border-white/10 px-4 py-3 text-white focus:outline-none focus:border-brand-orange transition-colors"
+                      className="w-full bg-white border border-[#eceae6] px-4 py-3 text-[#1c1917] focus:outline-none focus:border-brand-orange transition-colors rounded-xl"
                     />
                   )}
                 </div>

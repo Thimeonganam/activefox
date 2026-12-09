@@ -34,6 +34,22 @@ service cloud.firestore {
       // No one can write admins via client SDKs.
     }
 
+    match /registrations/{regId} {
+      allow create: if true;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Số liệu SEO (Search Console/GA4/leads) do Cloud Function ghi bằng quyền server; chỉ admin được đọc.
+    match /seoStats/{docId} {
+      allow read: if isAdmin();
+    }
+
+    // Bản gom nhẹ danh sách blog (1 document) để khách đọc ít lượt hơn; chỉ admin/CMS ghi.
+    match /siteCache/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     match /pages/{pageId} {
       allow read: if true;
       allow create: if isAdmin() && isValidPageInfo(incoming());

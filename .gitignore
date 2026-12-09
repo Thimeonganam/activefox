@@ -7,3 +7,5 @@ coverage/
 .firebase/
 dist/
 firebase-applet-config.json
+blog-drafts/
+.cs-wizard/

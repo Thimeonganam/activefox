@@ -32,3 +32,11 @@ html {
 body {
   @apply bg-black text-white font-sans overflow-x-hidden;
 }
+
+
+/* CMS: tông cam dịu hơn trang công khai (khớp giao diện CRM nội bộ). Chỉ áp dụng trong vùng .cms-crm. */
+.cms-crm {
+  --color-brand-orange: #ee6b37;
+  --color-brand-red: #d9552a;
+  --color-brand-light: #f2825a;
+}

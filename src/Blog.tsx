@@ -5,8 +5,7 @@ import { BlogImage } from "./components/BlogImage";
 import { Calendar, Clock, ArrowRight, User, Loader2 } from "lucide-react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
-import { db } from "./firebase";
-import { collection, getDocs } from "firebase/firestore";
+import { fetchBlogRows } from "./lib/blogIndex";
 
 export interface BlogPostType {
   slug: string;
@@ -20,6 +19,8 @@ export interface BlogPostType {
   author: string;
   authorRole: string;
   featured?: boolean;
+  reviewedBy?: string;   // người duyệt nội dung (bài AI soạn, xem src/cms/ReviewGate.tsx)
+  reviewedRole?: string;
 }
 
 export const mockPosts: BlogPostType[] = [
@@ -145,11 +146,10 @@ export default function Blog() {
   useEffect(() => {
     const fetchDynamicPosts = async () => {
       try {
-        const querySnapshot = await getDocs(collection(db, 'pages', 'blog', 'blocks'));
+        const rows = await fetchBlogRows();
         const fetched: BlogPostType[] = [];
-        
-        querySnapshot.forEach((doc) => {
-          const data = doc.data();
+
+        rows.forEach(({ id, data }) => {
           let category: "TẬP LUYỆN" | "MASSAGE" | "PHỤC HỒI" = "TẬP LUYỆN";
           let author = "Đội ngũ chuyên môn Active Fox";
           let authorRole = "Tham vấn y sinh thể thao";
@@ -176,7 +176,7 @@ export default function Blog() {
           } catch (e) {}
 
           fetched.push({
-            slug: doc.id,
+            slug: id,
             title: data.title || '',
             category,
             date,
@@ -273,6 +273,7 @@ export default function Blog() {
                 <BlogImage
                   src={featuredPost.coverImg}
                   alt={featuredPost.coverImgAlt || featuredPost.title}
+                  priority
                   className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000 ease-out grayscale-[10%]"
                 />
                 <div className="absolute inset-0 bg-[#bd7a58]/5 mix-blend-multiply"></div>
@@ -328,7 +329,7 @@ export default function Blog() {
       <section className="max-w-7xl mx-auto px-6">
         {standardPosts.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 blog-fade-up">
-            {standardPosts.map((post) => (
+            {standardPosts.map((post, postIdx) => (
               <Link 
                 key={post.slug} 
                 to={`/blog/${post.slug}`} 
@@ -339,6 +340,7 @@ export default function Blog() {
                   <BlogImage
                     src={post.coverImg}
                     alt={post.coverImgAlt || post.title}
+                    priority={postIdx < 3 && !(activeCategory === "TẤT CẢ" && featuredPost)}
                     className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out grayscale-[10%]"
                   />
                   <div className="absolute inset-0 bg-[#bd7a58]/5 mix-blend-multiply"></div>
