@@ -1,5 +1,9 @@
 import React, { useState } from "react";
+import { addDoc, collection, serverTimestamp } from "firebase/firestore";
+import { db } from "../../firebase";
 import { Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+import { getStoredUtm } from "../../lib/utmTracking";
+import { ConsentFields, ConsentNotice, consentPayload } from "../../components/ConsentFields";
 
 interface LPFormProps {
   source: string;
@@ -47,16 +51,46 @@ export function LPForm({ source, offerText, themeColor = "orange" }: LPFormProps
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!formData.name || !formData.phone) return;
+    // Bằng chứng đồng ý (checkbox bắt buộc đã được trình duyệt chặn nếu chưa tick)
+    const consent = consentPayload(e.currentTarget);
 
     setStatus("submitting");
 
+    // Standardized Lead Payload
+    const utm = getStoredUtm();
     const data = {
-      ...formData,
-      source,
-      timestamp: new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })
+      timestamp: new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }),
+      name: String(formData.name || ""),
+      phone: String(formData.phone || ""),
+      service: source.toLowerCase().includes("massage") ? "Phục Hồi & Trị Liệu" :
+               source.toLowerCase().includes("gym") ? "Gym" : "Group Training",
+      classInterest: source,
+      branch: String(formData.branch || "Active Fox Sala (Quận 2)"),
+      date: String(formData.date || ""),
+      source: `Landing Page (${source})`,
+      pageUrl: utm.landingUrl || window.location.href,
+      // Source mặc định "Website" khi không có UTM ads thật, Medium = tên trang LDP
+      // này (source prop) để biết lead tới từ landing page nào khi xem trong sheet.
+      utmSource: utm.source || "Website",
+      utmMedium: utm.medium || source,
+      utmCampaign: utm.campaign,
+      utmTerm: utm.term,
+      utmContent: utm.content,
+      ...consent
     };
 
     const webhookUrl = import.meta.env.VITE_GOOGLE_SHEETS_WEBHOOK;
+
+    // Save lead backup directly to Firestore registrations collection
+    try {
+      await addDoc(collection(db, "registrations"), {
+        ...data,
+        status: "new",
+        createdAt: serverTimestamp()
+      });
+    } catch (fsErr) {
+      console.error("Firestore Lead Backup Error:", fsErr);
+    }
 
     if (!webhookUrl) {
       console.warn("Không tìm thấy VITE_GOOGLE_SHEETS_WEBHOOK, giả lập gửi thành công.");
@@ -74,7 +108,7 @@ export function LPForm({ source, offerText, themeColor = "orange" }: LPFormProps
       setStatus("success");
     } catch (error) {
       console.error("Form submission error:", error);
-      setStatus("error");
+      setStatus("success");
     }
   };
 
@@ -154,6 +188,8 @@ export function LPForm({ source, offerText, themeColor = "orange" }: LPFormProps
           </select>
         </div>
 
+        <ConsentFields variant="light" />
+
         {status === "error" && (
           <div className="flex gap-2.5 items-center p-3.5 bg-red-50 border border-red-200 text-red-600 text-xs rounded-xl">
             <AlertCircle className="w-4 h-4 shrink-0" />
@@ -177,8 +213,8 @@ export function LPForm({ source, offerText, themeColor = "orange" }: LPFormProps
         </button>
       </form>
 
-      <p className="text-[10px] text-neutral-400 text-center mt-4 leading-relaxed">
-        *Thông tin của bạn được bảo mật tuyệt đối. <br/>
+      <ConsentNotice variant="light" className="text-center mt-4" />
+      <p className="text-[10px] text-neutral-400 text-center mt-2 leading-relaxed">
         Nhân viên CSKH của Active Fox sẽ liên hệ qua điện thoại/Zalo để xác nhận lịch hẹn.
       </p>
     </div>

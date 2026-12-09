@@ -1,422 +1,236 @@
-import { useRef, useEffect, useState } from "react";
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "./firebase";
-import { ArrowRight, Gauge, Timer, Flame } from "lucide-react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useGSAP } from "@gsap/react";
+import React from "react";
+import { Link } from "react-router-dom";
+import { Flame, Clock, Users, Zap, CheckCircle2, ArrowRight, Footprints, Wind, HeartPulse } from "lucide-react";
 import { SEO } from "./components/SEO";
-
-gsap.registerPlugin(ScrollTrigger);
-
-/* ================================================================
-   FOX RUN — STEEL SAIGON STYLE
-   Clean dark layout · Orange accent (#FF6129)
-   Gentle opacity fade animations only
-   ================================================================ */
+import { useRegistration } from "./RegistrationContext";
 
 export default function FoxRun() {
-  return (
-    <main className="bg-neutral-950 text-white font-sans overflow-x-hidden">
-      <SEO
-        title="Fox Run | Active Fox"
-        description="Tham gia cộng đồng chạy bộ chuyên nghiệp. Chương trình thiết kế riêng giúp phát triển sức bền, tốc độ theo từng cự ly."
-        path="/bo-mon/fox-run"
-      />
-      <Section1Hero />
-      <Section3Pillars />
-      <Section4Programs />
-      <Section5CTA />
-    </main>
-  );
-}
+  const { openModal } = useRegistration();
 
-/* ─────────────────────────────────────────────
-   SECTION 1 · HERO
-   Full-bleed image, title bottom-aligned,
-   gentle opacity fade entrance
-───────────────────────────────────────────── */
-function Section1Hero() {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useGSAP(() => {
-    gsap.from(".h1-word", {
-      opacity: 0,
-      duration: 0.8,
-      stagger: 0.1,
-      ease: "power2.out",
-      delay: 0.3,
-    });
-    gsap.from(".hero-meta", {
-      opacity: 0,
-      duration: 0.7,
-      stagger: 0.1,
-      delay: 0.8,
-      ease: "power2.out",
-    });
-  }, { scope: ref });
-
-  return (
-    <section ref={ref} className="relative w-full h-screen overflow-hidden flex flex-col">
-      {/* Image fills full screen */}
-      <div className="absolute inset-0 z-0 overflow-hidden">
-        <img
-          className="hero-img w-full h-full object-cover object-center"
-          src="https://i.postimg.cc/LsRg1cZz/DSC09449.jpg"
-          alt="Fox Run"
-        />
-        {/* Bottom gradient blending into dark bg */}
-        <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-neutral-950 to-transparent" />
-      </div>
-
-      {/* Giant title — bottom aligned */}
-      <div className="relative z-10 mt-auto px-5 md:px-10 pb-0">
-        <h1
-          className="leading-[0.82] tracking-tighter font-black uppercase italic"
-          style={{ fontSize: "clamp(5rem, 18vw, 22rem)" }}
-        >
-          <div className="overflow-hidden">
-            <span className="h1-word inline-block text-[#FF6129]">FOX</span>
-          </div>
-          <div className="overflow-hidden">
-            <span className="h1-word inline-block text-[#FF6129]">RUN.</span>
-          </div>
-        </h1>
-      </div>
-
-      {/* Meta row — bottom bar */}
-      <div className="relative z-10 flex items-end justify-between gap-6 px-5 md:px-10 pb-10 pt-6 border-t border-white/10 mt-2">
-        <div className="flex items-center gap-6">
-          <p className="hero-meta text-xs font-bold uppercase tracking-[0.3em] text-white/50">
-            Chạy Bộ Chuyên Nghiệp
-          </p>
-          <div className="hero-meta w-12 h-px bg-[#FF6129]" />
-          <p className="hero-meta text-xs font-bold uppercase tracking-[0.3em] text-white/50">
-            Active Fox
-          </p>
-        </div>
-        <div className="hero-meta flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white/40">
-          <span>Cuộn</span>
-          <div className="w-8 h-px bg-white/30" />
-          <ArrowRight size={12} className="rotate-90" />
-        </div>
-      </div>
-    </section>
-  );
-}
-
-
-
-/* ─────────────────────────────────────────────
-   SECTION 3 · PILLARS
-   3 tall panels with images, gentle fade-in
-───────────────────────────────────────────── */
-function Section3Pillars() {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useGSAP(() => {
-    gsap.from(".pillar-card", {
-      opacity: 0,
-      duration: 0.7,
-      stagger: 0.12,
-      ease: "power2.out",
-      scrollTrigger: { trigger: ref.current, start: "top 85%" },
-    });
-  }, { scope: ref });
+  const coaches = [
+    {
+      name: "Nôm",
+      role: "Head Coach Fox Run",
+      spec: "HLV 3 Star Liên Đoàn Cử Tạ TP.HCM • Chuyên Gia Dáng Chạy & Sức Bền",
+      img: "https://i.postimg.cc/fbmwvF1n/DSC05571.jpg"
+    },
+    {
+      name: "Donnie",
+      role: "Endurance & Trail Run Coach",
+      spec: "PR Marathon Sub4 • Chuyên Gia Phân Bổ Nhịp Tim & Nhịp Thở",
+      img: "/donnie.jpg"
+    }
+  ];
 
   const pillars = [
     {
-      label: "01 / TECHNIQUE",
-      title: "KỸ\nTHUẬT",
-      sub: "Tối ưu biomechanics, mỗi bước đều có chủ đích.",
-      img: "https://i.postimg.cc/hPWmnQPY/574044175-122129162336970036-6445286320170226532-n.jpg",
-      textPos: "top",
+      step: "LỚP 01 / 3 TRONG 1 KHÓA THÁNG",
+      title: "KỸ THUẬT DÁNG CHẠY & TIẾP CHÂN",
+      desc: "Chuẩn hóa tư thế chạy bộ (Running Biomechanics), điều chỉnh vị trí tiếp chân chuẩn xác giúp triệt tiêu hoàn toàn áp lực gây chấn thương khớp gối & cổ chân.",
+      bullets: [
+        "Phân tích dáng chạy trực quan 1-1 bằng video cùng HLV",
+        "Tối ưu sải bước & nhịp cadence tiêu chuẩn rèn luyện",
+        "Bảo vệ hệ gân cơ và khớp gối khỏi chấn thương tích lũy"
+      ],
+      img: "https://i.postimg.cc/hPWmnQPY/574044175-122129162336970036-6445286320170226532-n.jpg"
     },
     {
-      label: "02 / ENDURANCE",
-      title: "SỨC\nBỀN",
-      sub: "Base run, Interval — xây nền tảng tim mạch đỉnh cao.",
-      img: "https://i.postimg.cc/W4hzgs1V/DAL-6242.jpg",
-      textPos: "bottom",
+      step: "LỚP 02 / 3 TRONG 1 KHÓA THÁNG",
+      title: "TIM PHỔI & KIỂM SOÁT NHỊP THỞ",
+      desc: "Bài tập Interval & Base Run thiết kế kiểm soát Zone nhịp tim, giúp làm chủ nhịp thở bụng sâu và duy trì năng lượng dẻo dai trên các cự ly.",
+      bullets: [
+        "Kiểm soát Zone nhịp tim mục tiêu giúp chạy nhẹ nhàng",
+        "Rèn luyện nhịp thở bụng chuẩn không lo hụt hơi",
+        "Bứt phá ngưỡng sức bền VO2 Max trên đường dài"
+      ],
+      img: "https://i.postimg.cc/W4hzgs1V/DAL-6242.jpg"
     },
     {
-      label: "03 / SPEED",
-      title: "TỐC\nĐỘ",
-      sub: "Bứt phá PB cá nhân. Mỗi giây đều tính.",
-      img: "https://i.postimg.cc/ZK4qj8qb/555670111-122121722570970036-4976528594734745603-n.jpg",
-      textPos: "top",
-    },
+      step: "LỚP 03 / 3 TRONG 1 KHÓA THÁNG",
+      title: "SỨC MẠNH CƠ CHÂN & CORE",
+      desc: "Bổ trợ sức mạnh chuyên biệt cho bắp chân, cơ mông, đùi và lõi cơ thể (Core) giúp bạn gia tăng độ nảy sải bước và chống mỏi cơ khi về đích.",
+      bullets: [
+        "Rèn luyện khung cơ chân & hông chịu lực dẻo dai",
+        "Tăng cường độ ổn định của lồng ngực & cơ lõi Core",
+        "Gia tăng tốc độ bứt phá dốc và giai đoạn nước rút"
+      ],
+      img: "https://i.postimg.cc/ZK4qj8qb/555670111-122121722570970036-4976528594734745603-n.jpg"
+    }
   ];
 
   return (
-    <section ref={ref} className="bg-neutral-950 py-8 px-4 md:px-8">
-      {/* Section label */}
-      <div className="flex items-center gap-6 mb-8">
-        <div className="w-6 h-0.5 bg-[#FF6129]" />
-        <span className="text-[10px] font-black uppercase tracking-[0.4em] text-white/30">
-          Phương Pháp Huấn Luyện
-        </span>
-        <div className="h-px flex-1 bg-white/10" />
-        <span className="text-[10px] font-mono text-white/20">003 MODULES</span>
-      </div>
+    <main className="pt-20 bg-black text-white min-h-screen font-sans selection:bg-brand-orange selection:text-black">
+      <SEO
+        title="Fox Run — Khóa Luyện Tập Chạy Bộ Theo Tháng | Active Fox"
+        description="Khóa học chạy bộ Fox Run tại Active Fox: Thiết kế theo khóa tháng tích hợp 3 lớp trong 1 (Dáng chạy & tiếp chân, Tim phổi & nhịp thở, Sức mạnh cơ chân & core)."
+        path="/bo-mon/fox-run"
+      />
 
-      {/* 3-panel grid */}
-      <div className="grid grid-cols-1 md:grid-cols-[2fr_1.4fr_2fr] gap-3 h-[80vh]">
-        {pillars.map((p, i) => (
-          <div
-            key={i}
-            className="pillar-card relative overflow-hidden rounded-2xl group"
-          >
-            {/* Clean image */}
-            <img
-              src={p.img}
-              alt={p.title}
-              className="absolute inset-0 w-full h-full object-cover scale-105 group-hover:scale-100 transition-all duration-700"
-            />
+      {/* 1. HERO BANNER */}
+      <section className="relative min-h-[85vh] flex flex-col justify-end pb-16 px-6 md:px-12 overflow-hidden border-b border-white/10">
+        <div className="absolute inset-0 z-0">
+          <img
+            src="https://i.postimg.cc/LsRg1cZz/DSC09449.jpg"
+            alt="Fox Run"
+            className="w-full h-full object-cover object-center opacity-40 grayscale"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent" />
+          <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-brand-orange/15 rounded-full blur-[140px] pointer-events-none" />
+        </div>
 
-            {/* Gradient for text readability — dark variant */}
+        <div className="relative z-10 max-w-7xl mx-auto w-full">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-orange/20 border border-brand-orange/40 text-brand-orange text-xs font-monument uppercase tracking-widest mb-6">
+            <Flame className="w-3.5 h-3.5" /> Group Training • Active Fox
+          </div>
+
+          <h1 className="text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-monument uppercase tracking-tighter leading-[0.85] text-white mb-6">
+            FOX <span className="text-brand-orange">RUN</span>
+          </h1>
+
+          <p className="max-w-2xl text-lg md:text-xl text-neutral-300 font-light leading-relaxed mb-8 border-l-2 border-brand-orange pl-5">
+            Chương trình rèn luyện chạy bộ chuẩn hóa đi theo <strong className="text-white font-semibold">Khóa Luyện Tập Theo Tháng (1–3 Tháng)</strong> — Tích hợp <strong className="text-brand-orange font-semibold">3 Lớp Trong 1 Khóa</strong> giúp bạn làm chủ dáng chạy, nhân đôi sức bền và bứt phá tốc độ.
+          </p>
+
+          <div className="flex flex-wrap items-center gap-4">
+            <button
+              onClick={() => openModal("Fox Run - Khóa Luyện Tập Theo Tháng")}
+              className="px-8 py-4.5 bg-brand-orange hover:bg-white hover:text-black text-white text-xs font-monument uppercase tracking-widest rounded-xl transition-all font-bold active:scale-95 flex items-center gap-3"
+            >
+              🔥 Đăng Ký Tập Thử (59k/Buổi) <ArrowRight className="w-4 h-4" />
+            </button>
+            <Link
+              to="/lich-tap"
+              className="px-8 py-4.5 bg-white/10 hover:bg-white/20 text-white text-xs font-monument uppercase tracking-widest rounded-xl transition-all font-bold backdrop-blur-sm border border-white/15"
+            >
+              Xem Lịch Tập Lớp
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. BENTO HIGHLIGHTS */}
+      <section className="py-16 px-6 md:px-12 bg-neutral-950 border-b border-white/10">
+        <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="p-6 rounded-2xl bg-neutral-900/80 border border-white/10 flex flex-col justify-between">
+            <Clock className="w-6 h-6 text-brand-orange mb-4" />
+            <div>
+              <div className="text-2xl md:text-3xl font-monument font-bold text-white mb-1">KHÓA THÁNG</div>
+              <div className="text-xs text-neutral-400 font-medium">Lộ trình bài bản 1-3 tháng</div>
+            </div>
+          </div>
+          <div className="p-6 rounded-2xl bg-neutral-900/80 border border-white/10 flex flex-col justify-between">
+            <Users className="w-6 h-6 text-brand-orange mb-4" />
+            <div>
+              <div className="text-2xl md:text-3xl font-monument font-bold text-white mb-1">3 LỚP TRONG 1</div>
+              <div className="text-xs text-neutral-400 font-medium">Kỹ thuật + Sức bền + Core</div>
+            </div>
+          </div>
+          <div className="p-6 rounded-2xl bg-neutral-900/80 border border-white/10 flex flex-col justify-between">
+            <Zap className="w-6 h-6 text-brand-orange mb-4" />
+            <div>
+              <div className="text-2xl md:text-3xl font-monument font-bold text-white mb-1">BIOMECHANICS</div>
+              <div className="text-xs text-neutral-400 font-medium">Triệt tiêu chấn thương gối</div>
+            </div>
+          </div>
+          <div className="p-6 rounded-2xl bg-neutral-900/80 border border-white/10 flex flex-col justify-between">
+            <Flame className="w-6 h-6 text-brand-orange mb-4" />
+            <div>
+              <div className="text-2xl md:text-3xl font-monument font-bold text-white mb-1">ZONE NHỊP TIM</div>
+              <div className="text-xs text-neutral-400 font-medium">Kiểm soát hơi thở khoa học</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. UNIFIED TEXT + IMAGE FEATURE BLOCKS */}
+      <section className="py-24 px-6 md:px-12 bg-black border-b border-white/10">
+        <div className="max-w-7xl mx-auto space-y-20">
+
+          {pillars.map((p, idx) => (
             <div
-              className={`absolute inset-0 ${
-                p.textPos === "top"
-                  ? "bg-gradient-to-b from-black/60 via-transparent to-transparent"
-                  : "bg-gradient-to-t from-black/60 via-transparent to-transparent"
-              } transition-opacity duration-500`}
-            />
-
-            {/* Content */}
-            <div
-              className={`absolute inset-0 p-8 flex flex-col ${
-                p.textPos === "top" ? "justify-start" : "justify-end"
+              key={p.step}
+              className={`flex flex-col lg:flex-row items-center gap-12 lg:gap-16 p-8 md:p-12 rounded-3xl bg-neutral-950 border border-white/10 ${
+                idx % 2 === 1 ? "lg:flex-row-reverse" : ""
               }`}
             >
-              <span className="text-[10px] font-bold uppercase tracking-[0.35em] text-white/60 mb-4">
-                {p.label}
-              </span>
-              <h3
-                className="font-black italic leading-[0.85] tracking-tighter text-[#FF6129] whitespace-pre-line mb-4"
-                style={{ fontSize: "clamp(3rem, 6vw, 7rem)" }}
-              >
-                {p.title}
-              </h3>
-              <p className="text-sm text-white/70 max-w-[200px] leading-relaxed font-medium">
-                {p.sub}
-              </p>
-            </div>
+              {/* Image Side */}
+              <div className="w-full lg:w-1/2 rounded-2xl overflow-hidden border border-white/15 aspect-[4/3] shrink-0">
+                <img src={p.img} alt={p.title} className="w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-500" />
+              </div>
 
-            {/* Orange accent on hover */}
-            <div className="absolute bottom-0 left-0 w-0 h-1 bg-[#FF6129] group-hover:w-full transition-all duration-500 ease-out" />
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/* ─────────────────────────────────────────────
-   SECTION 4 · PROGRAMS
-   Alternating rows, gentle opacity fade
-───────────────────────────────────────────── */
-function Section4Programs() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [programs, setPrograms] = useState([
-    {
-      id: "01",
-      title: "Running Technique",
-      desc: "Tối ưu hóa kỹ thuật: cách tiếp đất, tư thế, nhịp bước cadence và phân phối sức lực trên từng km.",
-      img: "https://i.postimg.cc/hPWmnQPY/574044175-122129162336970036-6445286320170226532-n.jpg",
-      tag: "Kỹ thuật",
-    },
-    {
-      id: "02",
-      title: "Endurance Training",
-      desc: "Base run, Interval, Tempo — hệ thống huấn luyện khoa học giúp bạn chạy xa hơn mà không mệt.",
-      img: "https://i.postimg.cc/W4hzgs1V/DAL-6242.jpg",
-      tag: "Sức bền",
-    },
-    {
-      id: "03",
-      title: "Running Drills",
-      desc: "Bài tập bổ trợ giúp cơ thể kết nối chặt chẽ — kiểm soát tốt hơn, chạy hiệu quả hơn, ít chấn thương hơn.",
-      img: "https://i.postimg.cc/ZK4qj8qb/555670111-122121722570970036-4976528594734745603-n.jpg",
-      tag: "Drills",
-    },
-  ]);
-
-  useEffect(() => {
-    (async () => {
-      try {
-        const [p1, p2, p3] = await Promise.all([
-          getDoc(doc(db, "pages", "fox_run", "blocks", "program_1")),
-          getDoc(doc(db, "pages", "fox_run", "blocks", "program_2")),
-          getDoc(doc(db, "pages", "fox_run", "blocks", "program_3")),
-        ]);
-        const snaps = [p1, p2, p3];
-        setPrograms((prev) =>
-          prev.map((p, i) => {
-            const d = snaps[i].exists() ? snaps[i].data()! : {};
-            return {
-              ...p,
-              title: d.title || p.title,
-              desc: d.description || p.desc,
-              img: d.mediaUrl || p.img,
-            };
-          })
-        );
-      } catch (e) {
-        console.error(e);
-      }
-    })();
-  }, []);
-
-  useGSAP(() => {
-    programs.forEach((_, i) => {
-      const row = `.prog-row-${i}`;
-      gsap.from(`${row} .prog-img`, {
-        opacity: 0,
-        duration: 0.8,
-        ease: "power3.out",
-        scrollTrigger: { trigger: row, start: "top 85%" },
-      });
-      gsap.from(`${row} .prog-text`, {
-        opacity: 0,
-        duration: 0.7,
-        ease: "power2.out",
-        scrollTrigger: { trigger: row, start: "top 85%" },
-      });
-    });
-  }, { scope: ref });
-
-  return (
-    <section ref={ref} className="bg-neutral-950 pt-24 pb-8">
-      {/* Large dim heading */}
-      <div className="px-6 md:px-12 mb-16 overflow-hidden">
-        <p className="font-black italic tracking-tighter text-white/5 uppercase"
-          style={{ fontSize: "clamp(4rem, 14vw, 16rem)" }}>
-          PROGRAM
-        </p>
-      </div>
-
-      {programs.map((prog, i) => (
-        <div
-          key={prog.id}
-          className={`prog-row-${i} flex flex-col ${i % 2 === 0 ? "md:flex-row" : "md:flex-row-reverse"} items-stretch mb-4`}
-        >
-          {/* Image — clean */}
-          <div className="prog-img md:w-1/2 h-[50vw] md:h-[38vw] relative overflow-hidden">
-            <img
-              src={prog.img}
-              alt={prog.title}
-              className="w-full h-full object-cover transition-all duration-700 scale-110 hover:scale-100"
-            />
-            {/* Big number overlay */}
-            <span
-              className="absolute bottom-4 right-6 font-black italic text-white/20 select-none"
-              style={{ fontSize: "clamp(5rem, 15vw, 16rem)" }}
-            >
-              {prog.id}
-            </span>
-          </div>
-
-          {/* Text */}
-          <div className="prog-text md:w-1/2 flex flex-col justify-center px-8 md:px-16 py-12 bg-black">
-            <span className="text-[10px] font-bold uppercase tracking-[0.4em] text-[#FF6129] mb-4">
-              {prog.tag}
-            </span>
-            <h3
-              className="font-black uppercase italic tracking-tighter leading-none text-[#FF6129] mb-6"
-              style={{ fontSize: "clamp(2rem, 4.5vw, 5rem)" }}
-            >
-              {prog.title}
-            </h3>
-            <div className="w-12 h-0.5 bg-[#FF6129] mb-6" />
-            <p className="text-neutral-400 text-base md:text-lg leading-relaxed max-w-sm">
-              {prog.desc}
-            </p>
-          </div>
-        </div>
-      ))}
-    </section>
-  );
-}
-
-/* ─────────────────────────────────────────────
-   SECTION 5 · CTA
-   Off-center composition, gentle fade-in
-───────────────────────────────────────────── */
-function Section5CTA() {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useGSAP(() => {
-    gsap.from(".cta-content > *", {
-      opacity: 0,
-      duration: 0.7,
-      stagger: 0.1,
-      ease: "power2.out",
-      scrollTrigger: { trigger: ref.current, start: "top 85%" },
-    });
-  }, { scope: ref });
-
-  return (
-    <section
-      ref={ref}
-      className="relative min-h-screen bg-[#FF6129] flex items-center overflow-hidden"
-    >
-      {/* Giant background text */}
-      <div
-        className="absolute -left-8 md:left-0 top-1/2 -translate-y-1/2 font-black italic text-white/10 uppercase select-none whitespace-nowrap leading-none"
-        style={{ fontSize: "clamp(8rem, 25vw, 30rem)" }}
-      >
-        JOIN RUN
-      </div>
-
-      <div className="cta-content relative z-10 px-6 md:px-16 lg:px-24 max-w-5xl">
-        {/* Overline */}
-        <div className="flex items-center gap-4 mb-10">
-          <div className="w-8 h-0.5 bg-white" />
-          <span className="text-[10px] font-bold uppercase tracking-[0.4em] text-white/60">
-            Bắt đầu hành trình
-          </span>
-        </div>
-
-        <h2
-          className="font-black uppercase italic tracking-tighter leading-[0.85] mb-10 text-white"
-          style={{ fontSize: "clamp(3.5rem, 10vw, 12rem)" }}
-        >
-          SẴN SÀNG<br />
-          <span className="text-[#0D0D0D]">CHẠY</span><br />
-          CÙNG CHÚNG TÔI?
-        </h2>
-
-        <p className="text-white/70 text-lg md:text-xl leading-relaxed max-w-md mb-14">
-          Dù bạn là người mới bắt đầu hay vận động viên có kinh nghiệm — Fox Run có chỗ cho tất cả.
-        </p>
-
-        {/* CTA group */}
-        <div className="flex flex-wrap items-center gap-6">
-          <button className="group relative overflow-hidden px-10 py-5 bg-white text-[#0D0D0D] font-black uppercase tracking-widest text-sm rounded-full flex items-center gap-3 hover:gap-5 transition-all duration-300 shadow-[0_8px_30px_rgba(0,0,0,0.15)]">
-            <span className="relative z-10 group-hover:text-white transition-colors duration-500">Đăng Ký Ngay</span>
-            <ArrowRight className="w-5 h-5 relative z-10 group-hover:translate-x-1 group-hover:text-white transition-all duration-300" />
-            <div className="absolute inset-0 bg-[#0D0D0D] translate-y-[100%] group-hover:translate-y-0 transition-transform duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] rounded-full" />
-          </button>
-          <button className="font-bold uppercase tracking-widest text-sm text-white/60 hover:text-white flex items-center gap-2 transition-colors">
-            Tìm hiểu thêm <ArrowRight size={14} />
-          </button>
-        </div>
-
-        {/* Specs row */}
-        <div className="mt-20 pt-8 border-t border-white/20 flex flex-wrap gap-10">
-          {[
-            { icon: Gauge, label: "10–15 người / lớp" },
-            { icon: Timer, label: "1–2 HLV / buổi" },
-            { icon: Flame, label: "Mọi trình độ" },
-          ].map(({ icon: Icon, label }, i) => (
-            <div key={i} className="flex items-center gap-3 text-sm font-bold uppercase tracking-widest text-white/60">
-              <Icon size={16} className="text-white" />
-              {label}
+              {/* Text Side */}
+              <div className="w-full lg:w-1/2 space-y-6">
+                <h3 className="text-2xl md:text-4xl font-monument uppercase font-bold text-white leading-tight">
+                  {p.title}
+                </h3>
+                <p className="text-neutral-300 text-sm md:text-base font-light leading-relaxed">
+                  {p.desc}
+                </p>
+                <ul className="space-y-3 pt-2">
+                  {p.bullets.map((b, i) => (
+                    <li key={i} className="flex items-start gap-3 text-xs md:text-sm text-neutral-300 font-light">
+                      <CheckCircle2 className="w-4 h-4 text-brand-orange shrink-0 mt-0.5" />
+                      <span>{b}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
           ))}
         </div>
-      </div>
-    </section>
+      </section>
+
+      {/* 4. CLASS COACHES */}
+      <section className="py-24 px-6 md:px-12 bg-neutral-950 border-b border-white/10">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
+            <span className="text-brand-orange text-xs font-monument uppercase tracking-widest font-bold">HLV DẪN DẮT KHÓA RUN</span>
+            <h2 className="text-3xl md:text-5xl font-monument uppercase tracking-tight text-white">
+              ĐỘI NGŨ <span className="text-brand-orange">HLV FOX RUN</span>
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+            {coaches.map((c) => (
+              <div key={c.name} className="flex flex-col sm:flex-row items-center gap-6 p-6 rounded-3xl bg-black border border-white/10">
+                <img src={c.img} width={128} height={128} loading="lazy" decoding="async" alt={c.name} referrerPolicy="no-referrer" className="w-32 h-32 rounded-2xl object-cover object-top grayscale hover:grayscale-0 transition-all shrink-0" />
+                <div className="space-y-2 text-center sm:text-left">
+                  <h3 className="text-2xl font-monument font-bold text-white">{c.name}</h3>
+                  <p className="text-xs text-neutral-400 font-light leading-relaxed">{c.spec}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 5. TRIAL OFFER CTA CARD */}
+      <section className="py-24 px-6 md:px-12 bg-black relative overflow-hidden">
+        <div className="max-w-5xl mx-auto bg-gradient-to-r from-neutral-900 via-neutral-950 to-neutral-900 border border-brand-orange/40 rounded-3xl p-8 md:p-14 relative z-10 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-10">
+          <div className="space-y-4 max-w-lg">
+            <span className="inline-block px-3.5 py-1 rounded-full bg-brand-orange text-white text-[10px] font-monument uppercase tracking-widest font-bold">
+              TRẢI NGHIỆM KHÓA THÁNG
+            </span>
+            <h2 className="text-3xl md:text-5xl font-monument uppercase tracking-tight text-white leading-tight">
+              TẬP THỬ FOX RUN <br/><span className="text-brand-orange">59K / BUỔI</span>
+            </h2>
+            <ul className="space-y-2 text-xs md:text-sm text-neutral-300 font-light">
+              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-brand-orange shrink-0" /> Trải nghiệm đủ cả 3 lớp: Dáng chạy, Sức bền tim phổi & Sức mạnh chân core</li>
+              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-brand-orange shrink-0" /> HLV quay video phân tích dáng chạy tiếp chân 1-1</li>
+              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-brand-orange shrink-0" /> Trải nghiệm linh hoạt tại 2 chi nhánh Sala Q2 & Cao Thắng Q10</li>
+            </ul>
+          </div>
+
+          <div className="w-full md:w-auto shrink-0 flex flex-col gap-4">
+            <button
+              onClick={() => openModal("Fox Run - Khóa Luyện Tập Theo Tháng")}
+              className="px-8 py-5 bg-brand-orange hover:bg-white hover:text-black text-white text-xs font-monument uppercase tracking-widest rounded-2xl transition-all font-bold text-center active:scale-95"
+            >
+              Đăng Ký Tập Thử Ngay
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
   );
 }

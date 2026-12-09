@@ -314,7 +314,7 @@ export default function Recovery() {
               <div className="w-full lg:w-[55%] grid grid-cols-1 gap-4">
                 {indiba.breakdowns.map((bk, idx) => (
                   <div key={idx} className="flex gap-4 p-5 bg-white border border-neutral-100 shadow-sm rounded-2xl">
-                    <img src={bk.img} className="w-20 h-20 rounded-xl object-cover grayscale" crossOrigin="anonymous" referrerPolicy="no-referrer" alt={bk.name} />
+                    <img src={bk.img} width={80} height={80} loading="lazy" decoding="async" className="w-20 h-20 rounded-xl object-cover grayscale" crossOrigin="anonymous" referrerPolicy="no-referrer" alt={bk.name} />
                     <div>
                       <span className="text-brand-orange text-[9px] font-bold tracking-widest uppercase mb-1 block">
                         {bk.step}
@@ -357,7 +357,7 @@ export default function Recovery() {
               <div className="w-full lg:w-[55%] grid grid-cols-1 gap-4">
                 {emsculpt.breakdowns.map((bk, idx) => (
                   <div key={idx} className="flex gap-4 p-5 bg-white border border-neutral-100 shadow-sm rounded-2xl">
-                    <img src={bk.img} className="w-20 h-20 rounded-xl object-cover grayscale" crossOrigin="anonymous" referrerPolicy="no-referrer" alt={bk.name} />
+                    <img src={bk.img} width={80} height={80} loading="lazy" decoding="async" className="w-20 h-20 rounded-xl object-cover grayscale" crossOrigin="anonymous" referrerPolicy="no-referrer" alt={bk.name} />
                     <div>
                       <span className="text-brand-orange text-[9px] font-bold tracking-widest uppercase mb-1 block">
                         {bk.step}

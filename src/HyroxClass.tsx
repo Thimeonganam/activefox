@@ -1,268 +1,242 @@
-import { useRef, useEffect, useState } from "react";
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "./firebase";
-import { CheckCircle2, Users, Flame, Activity, Footprints, Wind, Heart, Zap, Shield, Target, HeartPulse, Dumbbell, Timer, Infinity as InfinityIcon, Medal, MoveRight, ArrowRight, Gauge, Anchor, ChevronRight, Play } from "lucide-react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useGSAP } from "@gsap/react";
+import React from "react";
+import { Link } from "react-router-dom";
+import { Flame, Clock, Users, Zap, CheckCircle2, ArrowRight, Award, Dumbbell, Activity } from "lucide-react";
 import { SEO } from "./components/SEO";
+import { useRegistration } from "./RegistrationContext";
 
 export default function HyroxClass() {
+  const { openModal } = useRegistration();
+
+  const coaches = [
+    {
+      name: "Brian",
+      role: "Head Coach & Founder",
+      spec: "Y Sinh Thể Thao & NASM • Chuyên Gia Phục Hồi & Tối Ưu Thể Lực",
+      img: "https://i.postimg.cc/wM8HRkw6/DSC06021.jpg"
+    },
+    {
+      name: "Mạnh Kiên",
+      role: "Master Strength & Conditioning Coach",
+      spec: "Vô Địch Muscle Contest • Tối Ưu Thể Lực & Sức Mạnh Kháng Lực",
+      img: "https://i.postimg.cc/2jbVqc8Q/DSC09427.jpg"
+    }
+  ];
+
+  const pillars = [
+    {
+      step: "LỢI ÍCH 01",
+      title: "CÁC TRẠM THỂ LỰC CHỨC NĂNG CHUẨN THI ĐẤU",
+      desc: "Tập luyện trực tiếp trên các trạm thiết bị chuẩn giải đấu HYROX toàn cầu: Sled Push/Pull tạ nặng, SkiErg máy chèo thuyền, Burpee Broad Jump & Wall Balls.",
+      bullets: [
+        "Luyện tập thành thục kỹ thuật đẩy kéo sled tạ nặng",
+        "Tối ưu sức mạnh bùng nổ cơ đùi, vai & lõi cơ thể",
+        "Tùy chỉnh tải trọng trạm tương thích với từng cấp độ"
+      ],
+      img: "https://i.postimg.cc/xTF49bdd/DSC07129.jpg"
+    },
+    {
+      step: "LỢI ÍCH 02",
+      title: "CHẠY BỘ XEN KẼ ĐẨY CỰC ĐẠI VO2 MAX",
+      desc: "Rèn luyện sức bền tim phổi vượt trội bằng bài chạy bộ xen kẽ giữa từng trạm thể lực nặng, mô phỏng chính xác diễn biến đường đua thực tế của HYROX.",
+      bullets: [
+        "Tăng cường khả năng chịu đựng mỏi cơ khi nhịp tim cao",
+        "Phân bổ sức lực hợp lý để duy trì tốc độ Pace ổn định",
+        "Nâng cao chỉ số tim phổi VO2 Max ở mức đỉnh cao"
+      ],
+      img: "https://i.postimg.cc/LsRg1cZz/DSC09449.jpg"
+    },
+    {
+      step: "LỢI ÍCH 03",
+      title: "CHIẾN THUẬT PHÂN BỔ SỨC LỰC GIẢI ĐẤU",
+      desc: "Đội ngũ HLV giàu kinh nghiệm thực chiến trực tiếp hướng dẫn chiến thuật chuyển trạm (Transition Zone), giúp bạn tiết kiệm từng giây và chinh phục kỷ lục cá nhân.",
+      bullets: [
+        "Hướng dẫn chiến thuật chia nhịp thở tại các trạm nặng",
+        "Theo sát chỉnh sửa tư thế tránh mất sức vô ích",
+        "Sẵn sàng thể lực & tinh thần cho các giải đấu quốc tế"
+      ],
+      img: "https://i.postimg.cc/0jW4yY8S/z7751230846872-353d2678129a009403d65063ebaafe8a.jpg"
+    }
+  ];
+
   return (
-    <main className="pt-20">
-      <SEO 
-        title="HYROX Training | Active Fox"
-        description="Chương trình HYROX Training chuẩn quốc tế. Cải thiện 100% năng lực thể chất và tinh thần để chinh phục mọi thử thách."
+    <main className="pt-20 bg-black text-white min-h-screen font-sans selection:bg-brand-orange selection:text-black">
+      <SEO
+        title="HYROX Training — Mô Hình Fitness Race Quốc Tế | Active Fox"
+        description="Lớp HYROX Training tại Active Fox: Mô hình rèn luyện chuẩn Fitness Race quốc tế kết hợp 4 trạm thể lực chức năng & chạy bộ xen kẽ."
         path="/bo-mon/hyrox"
       />
-      <HyroxHero />
-      <HyroxOverview />
-      <HyroxProgram />
-    </main>
-  );
-}
 
-function HyroxHero() {
-  const ref = useRef<HTMLDivElement>(null);
-  
-  const [content, setContent] = useState({
-    title: "HYROX",
-    description: "Chinh Phục Thử Thách.\nVượt Qua Giới Hạn Bản Thân."
-  });
+      {/* 1. HERO BANNER */}
+      <section className="relative min-h-[85vh] flex flex-col justify-end pb-16 px-6 md:px-12 overflow-hidden border-b border-white/10">
+        <div className="absolute inset-0 z-0">
+          <img
+            src="https://i.postimg.cc/xTF49bdd/DSC07129.jpg"
+            alt="HYROX Training"
+            className="w-full h-full object-cover object-center opacity-40 grayscale"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent" />
+          <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-brand-orange/15 rounded-full blur-[140px] pointer-events-none" />
+        </div>
 
-  useEffect(() => {
-    const fetchContent = async () => {
-      try {
-        const docSnap = await getDoc(doc(db, "pages", "hyrox", "blocks", "hero"));
-        if (docSnap.exists()) {
-          const data = docSnap.data();
-          setContent({
-            title: data.title || "HYROX",
-            description: data.description || "Chinh Phục Thử Thách.\nVượt Qua Giới Hạn Bản Thân."
-          });
-        }
-      } catch (err) {
-        console.error("Failed to load hyrox hero content:", err);
-      }
-    };
-    fetchContent();
-  }, []);
-
-  useGSAP(() => {
-    gsap.fromTo(".hrx-text", 
-      { opacity: 0 },
-      { opacity: 1, duration: 0.8, stagger: 0.1, ease: "power3.out", scrollTrigger: { trigger: ref.current, start: "top 85%" } }
-    );
-    gsap.fromTo(".hrx-line", 
-      { opacity: 0 },
-      { opacity: 1, duration: 0.8, ease: "power2.out", scrollTrigger: { trigger: ref.current, start: "top 85%" } }
-    );
-  }, { scope: ref });
-
-  return (
-    <section ref={ref} className="relative bg-black py-32 md:py-48 overflow-hidden min-h-[70vh] flex flex-col justify-center border-t border-white/10">
-      <div className="max-w-7xl mx-auto w-full px-6 lg:px-12 relative z-10">
-        <div className="flex flex-col gap-8 w-full">
-          {/* Top Line */}
-          <div className="w-full flex items-center gap-4">
-             <div className="hrx-text text-yellow-500 font-bold uppercase tracking-[0.4em] text-xs md:text-sm shrink-0 flex items-center gap-2">
-                <Medal className="w-4 h-4" /> Global Fitness Race
-             </div>
-             <div className="hrx-line h-[1px] bg-white/10 w-full rounded-r-full flex-grow"></div>
+        <div className="relative z-10 max-w-7xl mx-auto w-full">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-orange/20 border border-brand-orange/40 text-brand-orange text-xs font-monument uppercase tracking-widest mb-6">
+            <Flame className="w-3.5 h-3.5" /> Group Training • Active Fox
           </div>
-          
-          <h2 className="hrx-text text-[15vw] md:text-[12vw] font-black uppercase text-white leading-[0.8] tracking-tighter m-0">
-            LỚP <span className="text-yellow-500">{content.title}</span>
-          </h2>
-          
-          <div className="w-full flex justify-end">
-             <div className="hrx-text max-w-xl text-neutral-400 text-lg md:text-2xl font-bold uppercase tracking-wide border-l-2 border-yellow-500 pl-6 whitespace-pre-wrap">
-                {content.description}
-             </div>
+
+          <h1 className="text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-monument uppercase tracking-tighter leading-[0.85] text-white mb-6">
+            HYROX <span className="text-brand-orange">TRAINING</span>
+          </h1>
+
+          <p className="max-w-2xl text-lg md:text-xl text-neutral-300 font-light leading-relaxed mb-8 border-l-2 border-brand-orange pl-5">
+            Mô hình rèn luyện chuẩn <strong className="text-white font-semibold">Fitness Race Quốc Tế</strong> — Kết hợp bài chạy xen kẽ <strong className="text-brand-orange font-semibold">4 Trạm Thể Lực Chức Năng</strong> (Sled Push, SkiErg, Burpee Broad Jump, Wall Balls).
+          </p>
+
+          <div className="flex flex-wrap items-center gap-4">
+            <button
+              onClick={() => openModal("HYROX Training")}
+              className="px-8 py-4.5 bg-brand-orange hover:bg-white hover:text-black text-white text-xs font-monument uppercase tracking-widest rounded-xl transition-all font-bold active:scale-95 flex items-center gap-3"
+            >
+              🔥 Đăng Ký Tập Thử (59k/Buổi) <ArrowRight className="w-4 h-4" />
+            </button>
+            <Link
+              to="/lich-tap"
+              className="px-8 py-4.5 bg-white/10 hover:bg-white/20 text-white text-xs font-monument uppercase tracking-widest rounded-xl transition-all font-bold backdrop-blur-sm border border-white/15"
+            >
+              Xem Lịch Tập Lớp
+            </Link>
           </div>
         </div>
-      </div>
-    </section>
-  );
-}
+      </section>
 
-function HyroxOverview() {
-  const ref = useRef<HTMLDivElement>(null);
-  
-  const [content, setContent] = useState({
-    title: "Mô hình tập luyện mà toàn bộ giới Fitness quốc tế đang cực kỳ theo đuổi",
-    description: "Kết hợp sức mạnh, sức bền và tốc độ, mang đến cường độ thử thách toàn diện, giúp nâng cao tối đa thể lực và độ bền cho mọi cấp độ."
-  });
-
-  useEffect(() => {
-    const fetchContent = async () => {
-      try {
-        const docSnap = await getDoc(doc(db, "pages", "hyrox", "blocks", "overview"));
-        if (docSnap.exists()) {
-          const data = docSnap.data();
-          setContent({
-            title: data.title || content.title,
-            description: data.description || content.description
-          });
-        }
-      } catch (err) {
-        console.error("Failed to load hyrox overview content:", err);
-      }
-    };
-    fetchContent();
-  }, []);
-
-  useGSAP(() => {
-    gsap.fromTo(".hrx-stat", 
-      { opacity: 0 },
-      { opacity: 1, duration: 0.7, stagger: 0.1, ease: "power2.out", scrollTrigger: { trigger: ref.current, start: "top 85%" } }
-    );
-    gsap.fromTo(".hrx-desc", 
-      { opacity: 0 },
-      { opacity: 1, duration: 0.8, stagger: 0.1, ease: "power3.out", scrollTrigger: { trigger: ref.current, start: "top 85%" } }
-    );
-  }, { scope: ref });
-
-  return (
-    <section ref={ref} className="py-24 bg-neutral-950 px-6 md:px-12 lg:px-24 relative border-t border-white/10">
-
-       <div className="max-w-7xl mx-auto flex flex-col lg:flex-row gap-16 lg:gap-24">
-          
-          {/* Format (Hình thức) */}
-          <div className="lg:w-1/3 flex flex-col gap-6 relative">
-            <h3 className="hrx-stat text-yellow-500 font-bold uppercase tracking-widest text-sm mb-4">Hình Thức Thi Đấu</h3>
-            
-            <div className="hrx-stat relative p-8 bg-neutral-950 border border-white/10 rounded-lg overflow-hidden group hover:border-yellow-500/30 transition-colors">
-               <div className="absolute top-0 left-0 w-1 h-full bg-yellow-500"></div>
-               <div className="text-6xl md:text-7xl font-black text-white italic tracking-tighter mb-2 group-hover:text-yellow-400 transition-colors">10<span className="text-neutral-600">-</span>15</div>
-               <div className="text-neutral-400 font-bold uppercase tracking-widest text-xs">Người / Nhóm</div>
-            </div>
-            
-            <div className="hrx-stat relative p-8 bg-neutral-950 border border-white/10 rounded-lg overflow-hidden group hover:border-yellow-500/30 transition-colors">
-               <div className="absolute top-0 left-0 w-1 h-full bg-neutral-700 group-hover:bg-yellow-500 transition-colors"></div>
-               <div className="text-6xl md:text-7xl font-black text-white italic tracking-tighter mb-2 group-hover:text-yellow-400 transition-colors">1<span className="text-neutral-600">-</span>2</div>
-               <div className="text-neutral-400 font-bold uppercase tracking-widest text-xs">Huấn Luyện Viên</div>
+      {/* 2. BENTO HIGHLIGHTS */}
+      <section className="py-16 px-6 md:px-12 bg-neutral-950 border-b border-white/10">
+        <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="p-6 rounded-2xl bg-neutral-900/80 border border-white/10 flex flex-col justify-between">
+            <Clock className="w-6 h-6 text-brand-orange mb-4" />
+            <div>
+              <div className="text-2xl md:text-3xl font-monument font-bold text-white mb-1">60 PHÚT</div>
+              <div className="text-xs text-neutral-400 font-medium">Thời lượng 1 ca tập HYROX</div>
             </div>
           </div>
+          <div className="p-6 rounded-2xl bg-neutral-900/80 border border-white/10 flex flex-col justify-between">
+            <Award className="w-6 h-6 text-brand-orange mb-4" />
+            <div>
+              <div className="text-2xl md:text-3xl font-monument font-bold text-white mb-1">WORLD CLASS</div>
+              <div className="text-xs text-neutral-400 font-medium">Chuẩn giải đấu quốc tế</div>
+            </div>
+          </div>
+          <div className="p-6 rounded-2xl bg-neutral-900/80 border border-white/10 flex flex-col justify-between">
+            <Zap className="w-6 h-6 text-brand-orange mb-4" />
+            <div>
+              <div className="text-2xl md:text-3xl font-monument font-bold text-white mb-1">4 TRẠM CHÍNH</div>
+              <div className="text-xs text-neutral-400 font-medium">Push, Pull, Jump, Carry</div>
+            </div>
+          </div>
+          <div className="p-6 rounded-2xl bg-neutral-900/80 border border-white/10 flex flex-col justify-between">
+            <Flame className="w-6 h-6 text-brand-orange mb-4" />
+            <div>
+              <div className="text-2xl md:text-3xl font-monument font-bold text-white mb-1">BỨT PHÁ PACE</div>
+              <div className="text-xs text-neutral-400 font-medium">Đẩy cực đại giới hạn thể lực</div>
+            </div>
+          </div>
+        </div>
+      </section>
 
-          {/* Benefits (Lợi Ích) */}
-          <div className="lg:w-2/3 flex flex-col justify-center">
-             <HeartPulse className="hrx-desc w-12 h-12 text-yellow-500 mb-8" />
-             <h3 className="hrx-desc text-3xl md:text-4xl lg:text-5xl font-black uppercase text-white leading-tight tracking-tight mb-8">
-               Mô hình tập luyện mà toàn bộ giới Fitness quốc tế đang <span className="text-yellow-500">cực kỳ theo đuổi</span>.
-             </h3>
-             <p className="hrx-desc text-neutral-400 text-lg md:text-xl font-medium leading-relaxed max-w-2xl border-t border-white/10 pt-8">
-               Kết hợp sức mạnh, sức bền và tốc độ, mang đến cường độ thử thách toàn diện, giúp nâng cao tối đa thể lực và độ bền cho mọi cấp độ.
-             </p>
+      {/* 3. UNIFIED TEXT + IMAGE FEATURE BLOCKS */}
+      <section className="py-24 px-6 md:px-12 bg-black border-b border-white/10">
+        <div className="max-w-7xl mx-auto space-y-20">
+          <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
+            <span className="text-brand-orange text-xs font-monument uppercase tracking-widest font-bold">MÔ HÌNH THỂ LỰC QUỐC TẾ</span>
+            <h2 className="text-3xl md:text-5xl font-monument uppercase tracking-tight text-white">
+              LỢI ÍCH NỔI BẬT <span className="text-brand-orange">HYROX TRAINING</span>
+            </h2>
           </div>
 
-       </div>
-    </section>
-  );
-}
+          {pillars.map((p, idx) => (
+            <div
+              key={p.step}
+              className={`flex flex-col lg:flex-row items-center gap-12 lg:gap-16 p-8 md:p-12 rounded-3xl bg-neutral-950 border border-white/10 ${
+                idx % 2 === 1 ? "lg:flex-row-reverse" : ""
+              }`}
+            >
+              {/* Image Side */}
+              <div className="w-full lg:w-1/2 rounded-2xl overflow-hidden border border-white/15 aspect-[4/3] shrink-0">
+                <img src={p.img} alt={p.title} className="w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-500" />
+              </div>
 
-function HyroxProgram() {
-  const containerRef = useRef<HTMLDivElement>(null);
+              {/* Text Side */}
+              <div className="w-full lg:w-1/2 space-y-6">
+                <h3 className="text-2xl md:text-4xl font-monument uppercase font-bold text-white leading-tight">
+                  {p.title}
+                </h3>
+                <p className="text-neutral-300 text-sm md:text-base font-light leading-relaxed">
+                  {p.desc}
+                </p>
+                <ul className="space-y-3 pt-2">
+                  {p.bullets.map((b, i) => (
+                    <li key={i} className="flex items-start gap-3 text-xs md:text-sm text-neutral-300 font-light">
+                      <CheckCircle2 className="w-4 h-4 text-brand-orange shrink-0 mt-0.5" />
+                      <span>{b}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
 
-  const [programs, setPrograms] = useState([
-    { title: "Sled Push & Pull", label: "Đẩy / Kéo xe trượt", icon: Gauge as any, desc: "Rèn luyện sức tải hạng nặng, kích hoạt tối đa toàn bộ chuỗi cơ bắp thân dưới và khả năng sinh lực bộc phát.", img: "https://i.postimg.cc/xTF49bdd/DSC07129.jpg" },
-    { title: "Burpee Broad Jump", label: "Burpee Bật Xa", icon: ArrowRight as any, desc: "Bài test thể lực khắc nghiệt kết hợp giữa bật nhảy không gian rộng và hạ trọng tâm liên tục, kiểm tra sức bền tim mạch.", img: "https://i.postimg.cc/nc50ybd7/DSC01610.jpg" },
-    { title: "Rowing", label: "Chèo thuyền máy", icon: Anchor as any, desc: "Máy chèo thuyền ép toàn thân hoạt động ở hiệu suất cao, siết chặt cơ xô, lưng và rèn luyện nhịp thở đường dài.", img: "https://i.postimg.cc/vmG9j0dk/DSC06715.jpg" },
-    { title: "Weight Training", label: "Các bài tập với tạ", icon: Dumbbell as any, desc: "Wall Balls, Kettlebell Carries, vớ hệ thống các bài bổ trợ chức năng bằng tạ khối tự do làm nền tảng cốt lõi.", img: "https://i.postimg.cc/0NHYw7LD/DSC01206.jpg" }
-  ]);
+      {/* 4. CLASS COACHES */}
+      <section className="py-24 px-6 md:px-12 bg-neutral-950 border-b border-white/10">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
+            <span className="text-brand-orange text-xs font-monument uppercase tracking-widest font-bold">HLV PHỤ TRÁCH HYROX</span>
+            <h2 className="text-3xl md:text-5xl font-monument uppercase tracking-tight text-white">
+              ĐỘI NGŨ <span className="text-brand-orange">HLV HYROX</span>
+            </h2>
+          </div>
 
-  useEffect(() => {
-    const fetchContent = async () => {
-      try {
-        const s1Snap = await getDoc(doc(db, "pages", "hyrox", "blocks", "station_1"));
-        const s2Snap = await getDoc(doc(db, "pages", "hyrox", "blocks", "station_2"));
-        const s3Snap = await getDoc(doc(db, "pages", "hyrox", "blocks", "station_3"));
-        const s4Snap = await getDoc(doc(db, "pages", "hyrox", "blocks", "station_4"));
-        
-        let newPrograms = [...programs];
-        if (s1Snap.exists()) {
-          const d = s1Snap.data();
-          newPrograms[0] = { ...newPrograms[0], title: d.title || newPrograms[0].title, label: d.subtitle || newPrograms[0].label, desc: d.description || newPrograms[0].desc, img: d.mediaUrl || newPrograms[0].img };
-        }
-        if (s2Snap.exists()) {
-          const d = s2Snap.data();
-          newPrograms[1] = { ...newPrograms[1], title: d.title || newPrograms[1].title, label: d.subtitle || newPrograms[1].label, desc: d.description || newPrograms[1].desc, img: d.mediaUrl || newPrograms[1].img };
-        }
-        if (s3Snap.exists()) {
-          const d = s3Snap.data();
-          newPrograms[2] = { ...newPrograms[2], title: d.title || newPrograms[2].title, label: d.subtitle || newPrograms[2].label, desc: d.description || newPrograms[2].desc, img: d.mediaUrl || newPrograms[2].img };
-        }
-        if (s4Snap.exists()) {
-          const d = s4Snap.data();
-          newPrograms[3] = { ...newPrograms[3], title: d.title || newPrograms[3].title, label: d.subtitle || newPrograms[3].label, desc: d.description || newPrograms[3].desc, img: d.mediaUrl || newPrograms[3].img };
-        }
-        
-        setPrograms(newPrograms);
-      } catch (err) {
-        console.error("Failed to load hyrox programs:", err);
-      }
-    };
-    fetchContent();
-  }, []);
-
-  useGSAP(() => {
-    gsap.fromTo(".hrx-prog-title", 
-      { opacity: 0 },
-      { opacity: 1, duration: 0.8, stagger: 0.1, ease: "power2.out", scrollTrigger: { trigger: containerRef.current, start: "top 85%" } }
-    );
-    gsap.fromTo(".hrx-prog-card", 
-      { opacity: 0 },
-      { opacity: 1, duration: 0.7, stagger: 0.15, ease: "power2.out", scrollTrigger: { trigger: containerRef.current, start: "top 85%" } }
-    );
-  }, { scope: containerRef });
-
-  return (
-    <section ref={containerRef} className="py-24 bg-black border-t border-white/10">
-      
-      <div className="max-w-7xl mx-auto px-6 md:px-12 w-full mb-16">
-         <h2 className="hrx-prog-title text-yellow-500 font-bold tracking-[0.3em] uppercase mb-4 text-xs md:text-sm flex items-center gap-3">
-           <Activity className="w-4 h-4" /> Các bài tập chức năng (Functional Training)
-         </h2>
-         <div className="hrx-prog-title text-4xl md:text-6xl lg:text-7xl font-black uppercase tracking-tighter text-white">
-           Trạm Thử Thách
-         </div>
-         <p className="hrx-prog-title text-neutral-400 mt-6 max-w-xl text-sm md:text-base border-l-2 border-yellow-500 pl-4">
-           Sự kết hợp hoàn hảo giữa chạy bộ và các chuỗi bài tập thể lực chức năng liên hoàn.
-         </p>
-      </div>
-
-      {/* Vertical 2-column grid */}
-      <div className="max-w-7xl mx-auto px-6 md:px-12 grid grid-cols-1 md:grid-cols-2 gap-6">
-        {programs.map((p, i) => {
-          const Icon = p.icon;
-          return (
-             <div key={i} className="hrx-prog-card w-full h-[420px] md:h-[480px] relative flex flex-col justify-end p-8 md:p-10 group overflow-hidden border border-white/10 bg-neutral-950">
-                {/* Image */}
-                <div className="absolute inset-0 z-0">
-                  <div className="absolute inset-0 bg-black/60 group-hover:bg-black/30 transition-colors duration-700 z-10"></div>
-                  <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent z-10"></div>
-                  <img src={p.img} alt={p.title} className="w-full h-full object-cover grayscale group-hover:grayscale-0 opacity-50 transition-all duration-700" crossOrigin="anonymous" referrerPolicy="no-referrer" />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+            {coaches.map((c) => (
+              <div key={c.name} className="flex flex-col sm:flex-row items-center gap-6 p-6 rounded-3xl bg-black border border-white/10">
+                <img src={c.img} width={128} height={128} loading="lazy" decoding="async" alt={c.name} referrerPolicy="no-referrer" className="w-32 h-32 rounded-2xl object-cover object-top grayscale hover:grayscale-0 transition-all shrink-0" />
+                <div className="space-y-2 text-center sm:text-left">
+                  <h3 className="text-2xl font-monument font-bold text-white">{c.name}</h3>
+                  <p className="text-xs text-neutral-400 font-light leading-relaxed">{c.spec}</p>
                 </div>
-                
-                {/* Content */}
-                <div className="relative z-20">
-                   <div className="flex items-center gap-4 mb-4">
-                     <span className="text-yellow-500 font-black text-5xl">0{i+1}</span>
-                     <div className="h-px bg-white/10 flex-grow"></div>
-                     <Icon className="w-8 h-8 text-white opacity-50" />
-                   </div>
-                   <h3 className="text-3xl md:text-4xl font-black uppercase text-white mb-2">{p.title}</h3>
-                   <div className="text-yellow-400 font-bold uppercase tracking-widest text-xs md:text-sm mb-4">{p.label}</div>
-                   
-                   <p className="text-neutral-400 leading-relaxed text-sm md:text-base h-0 opacity-0 group-hover:h-auto group-hover:opacity-100 group-hover:mt-4 transition-all duration-500 overflow-hidden">
-                     {p.desc}
-                   </p>
-                </div>
-             </div>
-          )
-        })}
-      </div>
-      
-    </section>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 5. TRIAL OFFER CTA CARD */}
+      <section className="py-24 px-6 md:px-12 bg-black relative overflow-hidden">
+        <div className="max-w-5xl mx-auto bg-gradient-to-r from-neutral-900 via-neutral-950 to-neutral-900 border border-brand-orange/40 rounded-3xl p-8 md:p-14 relative z-10 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-10">
+          <div className="space-y-4 max-w-lg">
+            <span className="inline-block px-3.5 py-1 rounded-full bg-brand-orange text-white text-[10px] font-monument uppercase tracking-widest font-bold">
+              ƯU ĐÃI DÀNH CHO NGƯỜI MỚI
+            </span>
+            <h2 className="text-3xl md:text-5xl font-monument uppercase tracking-tight text-white leading-tight">
+              TẬP THỬ HYROX <br/><span className="text-brand-orange">59K / BUỔI</span>
+            </h2>
+            <ul className="space-y-2 text-xs md:text-sm text-neutral-300 font-light">
+              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-brand-orange shrink-0" /> Trải nghiệm các trạm thể lực chuẩn HYROX quốc tế</li>
+              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-brand-orange shrink-0" /> Đánh giá thể lực VO2 Max & tư vấn lộ trình thi đấu 1-1</li>
+              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-brand-orange shrink-0" /> Trải nghiệm linh hoạt tại 2 chi nhánh Sala Q2 & Cao Thắng Q10</li>
+            </ul>
+          </div>
+
+          <div className="w-full md:w-auto shrink-0 flex flex-col gap-4">
+            <button
+              onClick={() => openModal("HYROX Training")}
+              className="px-8 py-5 bg-brand-orange hover:bg-white hover:text-black text-white text-xs font-monument uppercase tracking-widest rounded-2xl transition-all font-bold text-center active:scale-95"
+            >
+              Đăng Ký Tập Thử Ngay
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
   );
 }

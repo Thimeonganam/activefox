@@ -7,6 +7,7 @@ import { SEO } from './components/SEO';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { ChevronDown, ArrowRight } from 'lucide-react';
+import MassageBooking from './components/MassageBooking';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -115,7 +116,7 @@ export default function MassageTherapy() {
     { title: "KIỂM TRA CƠ & XÁC ĐỊNH ĐIỂM CĂNG ĐAU", content: "Khai thác các điểm đau mỏi (pain points) tại vùng cổ, vai, gáy, hoặc thắt lưng do ngồi lâu sai tư thế để thiết kế phác đồ nhả cơ phù hợp nhất." },
     { title: "NHẤN - GIÃN CƠ TĨNH (STATIC STRETCHING)", content: "Sử dụng lực đè ấn tĩnh tại các đốt cơ co rút kết hợp kéo giãn thụ động từ HLV chuyên sâu để giảm tải đè nén lên ổ khớp cổ và cột sống." },
     { title: "GIÃN CƠ TRỊ LIỆU CHUYÊN SÂU", content: "Sử dụng các kỹ thuật miết dọc cơ sâu nhắm trúng các trigger points vùng cổ vai gáy để khai thông điểm nghẽn mạch máu, giảm đau nhức nhanh chóng." },
-    { title: "GIẢI PHÓNG MẠC CƠ CHUYÊN DỤNG (IASTM)", content: "Sử dụng dao trị liệu chải cơ chuyên dụng giúp bóc tách màng mạc cơ bị đông cứng quanh khớp vai gáy, khôi phục lại sự dẻo dai linh hoạt." }
+    { title: "GIẢI PHÓNG MẠC CƠ CHUYÊN DỤNG", content: "Sử dụng dụng cụ chải cơ chuyên dụng giúp bóc tách màng mạc cơ bị đông cứng quanh khớp vai gáy, khôi phục lại sự dẻo dai linh hoạt." }
   ];
 
   const techniques = [
@@ -127,16 +128,27 @@ export default function MassageTherapy() {
 
   return (
     <article ref={containerRef} className="w-full bg-[#fdfbf9] min-h-screen text-[#1a100c] font-sans selection:bg-[#bd7a58] selection:text-white pt-20 lg:pt-24 pb-20">
-      <SEO 
-        title={`${cmsData.hero.title} | Active Fox`}
-        description={cmsData.overview.description}
+      {/* Title/description cố định (không lấy từ CMS): CMS chỉ đổi nội dung hiển thị, không được làm hỏng meta SEO. */}
+      <SEO
+        title="Massage thể thao & trị liệu cổ vai gáy TP.HCM | Active Fox"
+        description="Massage thể thao và massage trị liệu cổ vai gáy tại Active Fox, TP.HCM: giải phóng cơ, phục hồi sau tập, hỗ trợ dân văn phòng. Đặt lịch online."
         path="/dich-vu/massage-tri-lieu"
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "Service",
+          "name": "Massage thể thao & trị liệu cổ vai gáy",
+          "serviceType": "Sports massage",
+          "description": "Liệu trình massage thể thao và trị liệu cơ học cho người tập luyện và dân văn phòng, tập trung vùng cổ, vai, gáy và thắt lưng.",
+          "areaServed": { "@type": "City", "name": "Thành phố Hồ Chí Minh" },
+          "provider": { "@type": "Organization", "name": "Active Fox", "url": "https://www.activefox.vn/" },
+          "url": "https://www.activefox.vn/dich-vu/massage-tri-lieu"
+        }}
       />
       
       {/* 1. Hero Section */}
       <section className="hero-section relative w-full h-[60vh] md:h-[80vh] overflow-hidden flex items-center justify-center">
         <div className="absolute inset-0 w-full h-full z-0">
-            <img src={cmsData.hero.mediaUrl} alt="Phục Hồi Thể Thao" className="w-full h-full object-cover grayscale-[10%]" crossOrigin="anonymous" referrerPolicy="no-referrer" />
+            <img src={cmsData.hero.mediaUrl} alt="Massage thể thao tại Active Fox" width={1600} height={1067} fetchPriority="high" className="w-full h-full object-cover grayscale-[10%]" crossOrigin="anonymous" referrerPolicy="no-referrer" />
             <div className="absolute inset-0 bg-black/40"></div>
         </div>
         <div className="relative z-10 text-center px-4 max-w-4xl mx-auto mt-20">
@@ -161,7 +173,7 @@ export default function MassageTherapy() {
                    {cmsData.overview.description}
                  </p>
                  <div className="w-full aspect-[4/3] rounded-2xl overflow-hidden shadow-2xl relative border border-neutral-200">
-                    <img src={cmsData.overview.mediaUrl} alt="Massage Tools" className="w-full h-full object-cover" crossOrigin="anonymous" referrerPolicy="no-referrer" />
+                    <img src={cmsData.overview.mediaUrl} alt="Kỹ thuật massage trị liệu cổ vai gáy" width={800} height={600} loading="lazy" className="w-full h-full object-cover" crossOrigin="anonymous" referrerPolicy="no-referrer" />
                     <div className="absolute inset-0 bg-[#bd7a58]/10 mix-blend-multiply"></div>
                  </div>
               </div>
@@ -190,13 +202,16 @@ export default function MassageTherapy() {
       </section>
 
       {/* 3. Services Menu - Temporarily disabled by user request */}
-      {/* 
+      {/*
       <section id="services" className="w-full bg-[#ece8e1] py-24 md:py-32">
           ...
       </section>
       */}
 
-
+      {/* 4. Đặt lịch Sports Massage (giờ trống thật, đồng bộ lịch coach) */}
+      <div className="w-full bg-[#ece8e1] fade-up-section">
+        <MassageBooking />
+      </div>
 
     </article>
   );

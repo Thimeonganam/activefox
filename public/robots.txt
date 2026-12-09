@@ -30,4 +30,4 @@ Allow: /
 User-agent: *
 Disallow: /cms
 
-Sitemap: https://activefox.vn/sitemap.xml
+Sitemap: https://www.activefox.vn/sitemap.xml

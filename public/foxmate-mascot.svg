@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%">
+      <stop offset="0" stop-color="#FFF4EA"/>
+      <stop offset="1" stop-color="#FFD9BF"/>
+    </radialGradient>
+    <radialGradient id="fur" cx="50%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#FF9A3D"/>
+      <stop offset="1" stop-color="#F2640F"/>
+    </radialGradient>
+  </defs>
+  <rect width="200" height="200" fill="url(#bg)"/>
+  <!-- tai -->
+  <g id="ear">
+    <path d="M34 92 C28 60 36 34 50 20 C56 16 62 18 68 22 C84 30 96 40 104 54 Z" fill="#F2640F"/>
+    <path d="M48 80 C46 60 50 44 58 34 C70 38 82 46 90 58 Z" fill="#FFE3C7"/>
+    <path d="M48 80 C46 60 50 44 58 34 C62 36 66 38 70 41 C60 50 54 64 56 82 Z" fill="#FFC9A0" opacity=".55"/>
+  </g>
+  <use href="#ear" transform="translate(200 0) scale(-1 1)"/>
+  <!-- dau -->
+  <ellipse cx="100" cy="116" rx="72" ry="62" fill="url(#fur)"/>
+  <!-- trán sáng -->
+  <path d="M100 62 C92 74 92 84 100 92 C108 84 108 74 100 62 Z" fill="#FFB36B" opacity=".7"/>
+  <!-- má trắng -->
+  <g id="cheek">
+    <path d="M30 108 L14 112 L28 122 L16 134 L34 138 L26 150 C48 160 70 156 84 146 C70 134 62 120 64 104 C52 100 40 102 30 108 Z" fill="#FFFFFF"/>
+  </g>
+  <use href="#cheek" transform="translate(200 0) scale(-1 1)"/>
+  <!-- mõm -->
+  <ellipse cx="100" cy="136" rx="32" ry="24" fill="#FFFFFF"/>
+  <!-- mắt -->
+  <g id="eye">
+    <ellipse cx="72" cy="102" rx="12" ry="13" fill="#FFFFFF"/>
+    <ellipse cx="73" cy="103" rx="8" ry="9.5" fill="#2E1A12"/>
+    <circle cx="76" cy="99" r="3.2" fill="#FFFFFF"/>
+    <circle cx="71" cy="107" r="1.4" fill="#FFFFFF" opacity=".8"/>
+    <path d="M58 90 Q72 82 86 90" fill="none" stroke="#C9500B" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <use href="#eye" transform="translate(200 0) scale(-1 1)"/>
+  <!-- mũi -->
+  <path d="M91 121 Q100 115 109 121 Q106 129 100 130 Q94 129 91 121 Z" fill="#4A2412"/>
+  <ellipse cx="97" cy="121" rx="2.6" ry="1.4" fill="#fff" opacity=".6"/>
+  <!-- miệng cười -->
+  <path d="M100 130 L100 136" stroke="#4A2412" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M78 136 Q100 144 122 136 Q118 162 100 163 Q82 162 78 136 Z" fill="#4A1C10"/>
+  <path d="M82 138 Q100 144 118 138 L117 147 Q100 152 83 147 Z" fill="#FFFFFF"/>
+  <ellipse cx="100" cy="157" rx="10" ry="5.5" fill="#FF6B7A"/>
+  <!-- má hồng -->
+  <ellipse cx="52" cy="130" rx="9" ry="5" fill="#FF8A8A" opacity=".45"/>
+  <ellipse cx="148" cy="130" rx="9" ry="5" fill="#FF8A8A" opacity=".45"/>
+</svg>

@@ -12,43 +12,51 @@ export default function Coaching() {
   const coaches = [
     {
       name: "BRIAN",
-      title: "Coach",
+      title: "Head Coach & Founder",
       image: "https://i.postimg.cc/wM8HRkw6/DSC06021.jpg",
-      expertise: ["Chuyên gia phục hồi trị liệu", "Huấn luyện viên cá nhân", "Huấn luyện viên nhóm"],
-      certificates: [],
-      achievements: []
+      expertise: ["Chuyên gia Phục Hồi Trị Liệu Y Sinh", "Huấn Luyện Viên HYROX / Functional", "Huấn Luyện Viên Cá Nhân 1:1"],
+      certificates: ["Chứng chỉ Y sinh Thể thao & Phục hồi cơ khớp", "Chứng chỉ HLV Thể hình Quốc tế NASM"],
+      achievements: ["Hơn 8 năm kinh nghiệm đào tạo & trị liệu chấn thương"]
     },
     {
       name: "ROGER",
-      title: "Coach",
-      image: "https://i.postimg.cc/zXpZq5Ym/DSC06097.jpg",
-      expertise: ["Chuyên gia phục hồi trị liệu", "Huấn luyện viên cá nhân", "Huấn luyện viên nhóm"],
-      certificates: ["Cử nhân Quản lý Thể dục Thể thao", "Chứng chỉ Kỹ thuật viên xoa bóp bấm huyệt - Vật lý trị liệu"],
-      achievements: []
+      title: "Senior Recovery Coach",
+      image: "/roger.jpg",
+      expertise: ["Kỹ Thuật Viên Vật Lý Trị Liệu & Sports Massage", "Chuyên Gia Phục Hồi Độ Khớp", "HLV Nhóm Fox Strength"],
+      certificates: ["Cử nhân Quản lý Thể dục Thể thao", "Kỹ thuật viên Xoa bóp Bấm huyệt - Vật lý trị liệu"],
+      achievements: ["Chuyên gia điều trị căng chấn chấn thương gân cơ cho VĐV"]
     },
     {
       name: "MẠNH KIÊN",
-      title: "Coach",
+      title: "Master Bodybuilding & Strength Coach",
       image: "https://i.postimg.cc/2jbVqc8Q/DSC09427.jpg",
-      expertise: ["Chuyên gia phục hồi trị liệu", "Huấn luyện viên cá nhân", "Huấn luyện viên nhóm"],
-      certificates: [],
-      achievements: ["HCV giải thể hình Muscle Contest (2019)", "2 HCB giải NPC, Muscle Contest (2024)"]
+      expertise: ["Tăng Cơ Giảm Mỡ (Hypertrophy)", "Huấn Luyện Viên Cá Nhân Cao Cấp", "Sức Mạnh Fox Strength"],
+      certificates: ["Chứng nhận HLV Thể hìnhChuyên nghiệp Quốc gia"],
+      achievements: ["HCV giải thể hình Muscle Contest (2019)", "2 HCB giải NPC & Muscle Contest (2024)"]
     },
     {
       name: "NÔM",
-      title: "Coach",
+      title: "Head Coach - Fox Run & Hybrid",
       image: "https://i.postimg.cc/fbmwvF1n/DSC05571.jpg",
-      expertise: ["Chuyên gia phục hồi trị liệu", "Huấn luyện viên cá nhân", "Huấn luyện viên nhóm"],
-      certificates: [],
-      achievements: ["HLV 3 Sao - Liên đoàn Cử tạ & Thể hình TP. HCM", "Bảng vàng Half Marathon VnExpress Marathon HCM Midnight 2026"]
+      expertise: ["Chuyên Gia Chạy Bộ & Khóa Chạy Tháng", "Fox Hybrid Training", "Huấn Luyện Sức Bền Nhịp Tim"],
+      certificates: ["HLV 3 Sao - Liên đoàn Cử tạ & Thể hình TP.HCM"],
+      achievements: ["Bảng vàng Half Marathon VnExpress Marathon HCM Midnight 2026"]
     },
     {
       name: "DONNIE",
-      title: "Coach",
-      image: "https://i.postimg.cc/L56Yw2Fr/DSC05793.jpg",
-      expertise: ["Huấn luyện viên cá nhân", "Huấn luyện viên nhóm", "Chuyên gia phục hồi trị liệu"],
-      certificates: [],
+      title: "Endurance & Trail Run Coach",
+      image: "/donnie.jpg",
+      expertise: ["Kỹ Thuật Tiếp Chân & Dáng Chạy", "Huấn Luyện Sức Bền Tim Phổi", "Fox Hybrid Training"],
+      certificates: ["Chứng chỉ HLV Thể thao Đường dài"],
       achievements: ["PR Half Marathon 1:36", "PR Marathon Sub 4"]
+    },
+    {
+      name: "MASTER ALEX",
+      title: "Specialist Advisor - Mobility & Joint Health",
+      image: "https://i.postimg.cc/nrXcQJYQ/546847894-122117759042970036-3751438495229499393-n.jpg",
+      expertise: ["Cố Vấn Kỹ Thuật Độ Khớp Club", "Giải Toả Bó Cơ & Tầm Vận Động Khớp", "Phục Hồi Cột Sống & Vai Gối"],
+      certificates: ["Chuyên gia Cố vấn Kỹ thuật Chuyển động Y sinh"],
+      achievements: ["Sáng lập giáo trình Độ Khớp độc quyền Active Fox"]
     }
   ];
 
@@ -97,7 +105,7 @@ export default function Coaching() {
             <div key={index} className="coach-card bg-neutral-900 border border-white/10 rounded-3xl overflow-hidden hover:border-brand-orange/40 transition-colors flex flex-col group h-full">
               {/* Profile Image container */}
               <div className="aspect-[4/3] w-full overflow-hidden bg-neutral-950 relative">
-                 <img src={coach.image} alt={coach.name} className="w-full h-full object-cover grayscale-[40%] contrast-125 group-hover:grayscale-0 group-hover:scale-102 transition-all duration-700 pointer-events-none" crossOrigin="anonymous" referrerPolicy="no-referrer" />
+                 <img src={coach.image} alt={coach.name} className="w-full h-full object-cover object-top grayscale-[40%] contrast-125 group-hover:grayscale-0 group-hover:scale-102 transition-all duration-700 pointer-events-none" referrerPolicy="no-referrer" />
                  <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/20 to-transparent opacity-80"></div>
               </div>
 
