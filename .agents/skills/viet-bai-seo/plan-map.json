@@ -1,0 +1,33 @@
+{
+  "_ghi_chu": "Đối chiếu tên trong SEO plan sang trang nội bộ và chuyên mục CMS. Khóa viết thường, không dấu. Thêm dòng mới khi plan có pillar hoặc bộ môn mới.",
+  "pillars": {
+    "fox run": "TẬP LUYỆN",
+    "fox strength": "TẬP LUYỆN",
+    "hybrid": "TẬP LUYỆN",
+    "hyrox": "TẬP LUYỆN",
+    "group training": "TẬP LUYỆN",
+    "gym": "TẬP LUYỆN",
+    "do khop": "PHỤC HỒI",
+    "phuc hoi": "PHỤC HỒI",
+    "ice bath": "PHỤC HỒI",
+    "cong nghe cao": "PHỤC HỒI",
+    "massage": "MASSAGE"
+  },
+  "pages": {
+    "fox run": "/bo-mon/fox-run",
+    "fox strength": "/bo-mon/fox-strength",
+    "do khop": "/bo-mon/do-khop",
+    "hybrid": "/bo-mon/hybrid-training",
+    "hyrox": "/bo-mon/hyrox",
+    "next gen": "/bo-mon/next-gen-foundation",
+    "kid": "/bo-mon/next-gen-foundation",
+    "group training": "/dich-vu/group-training",
+    "gym": "/dich-vu/gym",
+    "massage": "/dich-vu/massage-tri-lieu",
+    "ice bath": "/dich-vu/ice-bath",
+    "cong nghe cao": "/dich-vu/cong-nghe-cao",
+    "indiba": "/dich-vu/cong-nghe-cao",
+    "phuc hoi": "/tri-lieu",
+    "tri lieu": "/tri-lieu"
+  }
+}
