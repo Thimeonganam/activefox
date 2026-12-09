@@ -7,8 +7,9 @@ import { useRegistration } from "./RegistrationContext";
 import { ArrowLeft, Clock, Calendar, User, ChevronRight, Award, ShieldCheck, HeartPulse, Sparkles, MessageCircle, Loader2 } from "lucide-react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
-import { doc, getDoc, collection, getDocs } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
 import { db } from "./firebase";
+import { fetchBlogRows, isDraftData } from "./lib/blogIndex";
 import { parseMarkdownToHTML } from "./lib/markdownParser";
 
 export default function BlogPost() {
@@ -29,7 +30,10 @@ export default function BlogPost() {
         const docSnap = await getDoc(docRef);
         
         let fetchedPostCategory = 'TẬP LUYỆN';
-        if (docSnap.exists()) {
+        if (docSnap.exists() && isDraftData(docSnap.data())) {
+          // Bản nháp: chưa xuất bản nên coi như không tồn tại với khách.
+          setPost(null);
+        } else if (docSnap.exists()) {
           const data = docSnap.data();
           let category: "TẬP LUYỆN" | "MASSAGE" | "PHỤC HỒI" = "TẬP LUYỆN";
           let author = "Đội ngũ chuyên môn Active Fox";
@@ -39,6 +43,8 @@ export default function BlogPost() {
           let coverImgAlt = "";
           let coverImgCaption = "";
           let coverImgSource = "";
+          let reviewedBy = "";
+          let reviewedRole = "";
 
           let metaTitle = "";
           let metaDesc = "";
@@ -64,6 +70,10 @@ export default function BlogPost() {
               if (timeline.coverImgAlt) coverImgAlt = timeline.coverImgAlt;
               if (timeline.coverImgCaption) coverImgCaption = timeline.coverImgCaption;
               if (timeline.coverImgSource) coverImgSource = timeline.coverImgSource;
+              if (timeline.rv && typeof timeline.rv.by === 'string') {
+                reviewedBy = timeline.rv.by.slice(0, 60);
+                reviewedRole = typeof timeline.rv.role === 'string' ? timeline.rv.role.slice(0, 60) : '';
+              }
             }
           } catch (e) {}
 
@@ -80,6 +90,8 @@ export default function BlogPost() {
             coverImgSource,
             author,
             authorRole,
+            reviewedBy,
+            reviewedRole,
             content: data.content || '',
             metaTitle,
             metaDesc,
@@ -114,11 +126,10 @@ export default function BlogPost() {
 
     const fetchRelated = async (categoryStr: string) => {
       try {
-        const querySnapshot = await getDocs(collection(db, 'pages', 'blog', 'blocks'));
+        const rows = await fetchBlogRows();
         const list: any[] = [];
-        querySnapshot.forEach((doc) => {
-          if (doc.id === slug) return; // skip current
-          const data = doc.data();
+        rows.forEach(({ id, data }) => {
+          if (id === slug) return; // skip current
           let cat = 'TẬP LUYỆN';
           try {
             if (data.subtitle) {
@@ -138,7 +149,7 @@ export default function BlogPost() {
           } catch (e) {}
 
           list.push({
-            slug: doc.id,
+            slug: id,
             title: data.title || '',
             category: cat,
             coverImg: data.mediaUrl || '',
@@ -221,7 +232,7 @@ export default function BlogPost() {
         const parsedBlocks = JSON.parse(post.content);
         if (Array.isArray(parsedBlocks) && parsedBlocks.length > 0 && parsedBlocks[0].type) {
           return (
-            <div className="space-y-6 font-sans font-light leading-relaxed text-neutral-500">
+            <div className="space-y-6 font-sans font-normal leading-8 text-neutral-800 text-base md:text-lg">
               {parsedBlocks.map((block: any) => {
                 switch (block.type) {
                   case 'heading':
@@ -248,7 +259,7 @@ export default function BlogPost() {
                     return (
                       <div key={block.id} className="my-8 bg-[#f0f7f4] border border-emerald-200/70 rounded-2xl p-6 md:p-8">
                         <span className="text-[10px] font-monument uppercase tracking-widest text-emerald-700 block mb-2">Tóm tắt nhanh</span>
-                        <p className="text-neutral-600 font-sans text-sm md:text-base leading-relaxed m-0">{block.value}</p>
+                        <div className="text-neutral-800 font-sans text-base md:text-lg leading-8 [&_p]:m-0 [&_p]:text-neutral-800" dangerouslySetInnerHTML={{ __html: parseMarkdownToHTML(String(block.value || '')) }} />
                       </div>
                     );
                   case 'faq':
@@ -259,7 +270,7 @@ export default function BlogPost() {
                           <span className="text-[#bd7a58] flex-shrink-0">Q.</span>
                           <span>{block.value}</span>
                         </h3>
-                        <p className="text-neutral-500 font-sans font-light text-sm md:text-base leading-relaxed m-0 pl-6">{block.answer}</p>
+                        <div className="text-neutral-800 font-sans text-base md:text-lg leading-8 pl-6 [&_p]:m-0 [&_p]:text-neutral-800" dangerouslySetInnerHTML={{ __html: parseMarkdownToHTML(String(block.answer || '')) }} />
                       </div>
                     );
                   case 'image':
@@ -307,11 +318,38 @@ export default function BlogPost() {
                         })}
                       </div>
                     );
+                  case 'table': {
+                    let table: { header: boolean; rows: string[][] } = { header: true, rows: [] };
+                    try {
+                      const parsed = JSON.parse(block.value || '{}');
+                      if (Array.isArray(parsed.rows)) table = parsed;
+                    } catch (_) {}
+                    if (table.rows.length === 0) return null;
+                    return (
+                      <div key={block.id} className="my-8 overflow-x-auto clear-both">
+                        <table className="w-full border-collapse text-sm font-sans">
+                          <tbody>
+                            {table.rows.map((row, r) => (
+                              <tr key={r}>
+                                {row.map((cell, c) =>
+                                  r === 0 && table.header ? (
+                                    <th key={c} className="border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-left font-bold text-[#2c1d11]">{cell}</th>
+                                  ) : (
+                                    <td key={c} className="border border-neutral-200 px-4 py-2.5 text-neutral-800">{cell}</td>
+                                  )
+                                )}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    );
+                  }
                   default: // text
                     return (
-                      <div 
-                        key={block.id} 
-                        className="prose prose-neutral max-w-none text-neutral-500 font-sans font-light text-sm md:text-base leading-relaxed" 
+                      <div
+                        key={block.id}
+                        className="prose prose-neutral max-w-none text-neutral-800 font-sans font-normal text-base md:text-lg leading-8"
                         dangerouslySetInnerHTML={{ __html: parseMarkdownToHTML(block.value) }}
                       />
                     );
@@ -326,7 +364,7 @@ export default function BlogPost() {
       }
 
       const parsedHTML = parseMarkdownToHTML(post.content);
-      return <div className="font-sans font-light leading-relaxed text-neutral-500 space-y-6" dangerouslySetInnerHTML={{ __html: parsedHTML }} />;
+      return <div className="font-sans font-normal leading-8 text-neutral-800 text-base md:text-lg space-y-6" dangerouslySetInnerHTML={{ __html: parsedHTML }} />;
     }
     switch (slug) {
       case "chan-thuong-pickleball-va-bai-tap-bo-tro":
@@ -1002,7 +1040,7 @@ export default function BlogPost() {
     "author": {
       "@type": "Organization",
       "name": post.author,
-      "url": "https://activefox.vn"
+      "url": "https://www.activefox.vn"
     },
     "publisher": {
       "@type": "Organization",
@@ -1014,7 +1052,7 @@ export default function BlogPost() {
     },
     "mainEntityOfPage": {
       "@type": "WebPage",
-      "@id": `https://activefox.vn/blog/${post.slug}`
+      "@id": `https://www.activefox.vn/blog/${post.slug}`
     },
     "articleSection": post.category,
     "inLanguage": "vi-VN"
@@ -1024,9 +1062,9 @@ export default function BlogPost() {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     "itemListElement": [
-      { "@type": "ListItem", "position": 1, "name": "Trang chủ", "item": "https://activefox.vn/" },
-      { "@type": "ListItem", "position": 2, "name": "Blog", "item": "https://activefox.vn/blog" },
-      { "@type": "ListItem", "position": 3, "name": post.title, "item": `https://activefox.vn/blog/${post.slug}` }
+      { "@type": "ListItem", "position": 1, "name": "Trang chủ", "item": "https://www.activefox.vn/" },
+      { "@type": "ListItem", "position": 2, "name": "Blog", "item": "https://www.activefox.vn/blog" },
+      { "@type": "ListItem", "position": 3, "name": post.title, "item": `https://www.activefox.vn/blog/${post.slug}` }
     ]
   };
 
@@ -1064,7 +1102,7 @@ export default function BlogPost() {
       />
 
       {/* Article Header */}
-      <section className="max-w-4xl mx-auto px-6 mb-8 post-fade-up">
+      <section className="max-w-5xl mx-auto px-6 mb-8 post-fade-up">
         {/* Back Button */}
         <Link 
           to="/blog" 
@@ -1113,6 +1151,17 @@ export default function BlogPost() {
               <Award className="w-4 h-4 text-brand-orange" />
             </div>
             <p className="text-[10px] text-neutral-400 uppercase tracking-widest font-bold">{post.authorRole}</p>
+            {post.reviewedBy && (
+              <p className="flex items-center gap-1.5 text-sm text-neutral-700 mt-1.5">
+                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>
+                  Duyệt chuyên môn: <span className="font-bold text-[#2c1d11]">{post.reviewedBy}</span>
+                  {post.reviewedRole ? <span className="text-neutral-600">, {post.reviewedRole}</span> : null}
+                  {' · '}
+                  <Link to="/huan-luyen-vien" className="text-[#bd7a58] font-semibold hover:underline">Đội ngũ Active Fox</Link>
+                </span>
+              </p>
+            )}
           </div>
         </div>
       </section>
@@ -1123,6 +1172,7 @@ export default function BlogPost() {
           <BlogImage
             src={post.coverImg}
             alt={post.coverImgAlt || post.title}
+            priority
             className="w-full h-full object-cover grayscale-[10%]"
           />
           <div className="absolute inset-0 bg-[#bd7a58]/5 mix-blend-multiply"></div>
@@ -1135,14 +1185,14 @@ export default function BlogPost() {
       </section>
 
       {/* Main content body */}
-      <section className="max-w-3xl mx-auto px-6 mb-20 post-fade-up">
-        <article className="prose prose-neutral max-w-none prose-headings:font-monument prose-headings:uppercase prose-headings:tracking-tight prose-headings:text-[#2c1d11] prose-p:font-sans prose-p:font-light prose-p:leading-relaxed prose-p:text-neutral-500 prose-strong:text-[#2c1d11] prose-a:text-[#bd7a58]">
+      <section className="max-w-5xl mx-auto px-6 mb-20 post-fade-up">
+        <article className="prose prose-neutral max-w-none prose-headings:font-monument prose-headings:uppercase prose-headings:tracking-tight prose-headings:text-[#2c1d11] prose-p:font-sans prose-p:font-normal prose-p:leading-8 prose-p:text-neutral-800 prose-strong:text-[#2c1d11] prose-a:text-[#bd7a58]">
           {renderArticleBody()}
         </article>
       </section>
 
       {/* E-E-A-T & Consult Card */}
-      <section className="max-w-4xl mx-auto px-6 mb-24 post-fade-up">
+      <section className="max-w-5xl mx-auto px-6 mb-24 post-fade-up">
         <div className="bg-[#fffdfb] border border-neutral-200/80 rounded-[2.5rem] p-8 md:p-12 shadow-[0_25px_50px_-12px_rgba(0,0,0,0.02)] flex flex-col md:flex-row items-center gap-8 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-24 h-24 bg-[#FF6129]/5 rounded-bl-full pointer-events-none"></div>
           <div className="w-20 h-20 md:w-24 md:h-24 rounded-full bg-[#ece8e1] flex-shrink-0 flex items-center justify-center text-[#bd7a58]">

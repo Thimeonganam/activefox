@@ -22,13 +22,16 @@ export const parseMarkdownToHTML = (md: string): string => {
   let inList = false;
   
   const htmlLines = lines.map((line) => {
-    // Process inline bold text first: **bold text** -> <strong>bold text</strong>
-    let processedLine = line.replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-[#2c1d11]">$1</strong>');
-    
-    // Process inline links: [Link Text](URL) -> <a href="URL" ...>Link Text</a>
+    // Process inline links TRƯỚC bold. Lý do: template <strong> bên dưới dùng class
+    // Tailwind "text-[#2c1d11]" — có dấu ngoặc vuông THẬT trong đó. Nếu chạy bold trước,
+    // dấu ngoặc vuông này làm regex link (chạy sau) bắt cặp sai vào đúng ngoặc đó, nuốt
+    // luôn mọi thứ từ chỗ bold tới link thật gần nhất trong cùng dòng, phá vỡ cả 2 thẻ
+    // (từng xảy ra khi 1 đoạn có cả chữ đậm và internal link). Link không tạo ra dấu
+    // ngoặc vuông trong output nên đổi thứ tự là đủ, không cần đổi gì khác.
+    // [Link Text](URL) -> <a href="URL" ...>Link Text</a>
     // Internal links (relative path or activefox.vn) open in the same tab and stay
     // followable so internal link equity flows; external links open in a new tab.
-    processedLine = processedLine.replace(/\[(.*?)\]\((.*?)\)/g, (_m, text: string, url: string) => {
+    let processedLine = line.replace(/\[(.*?)\]\((.*?)\)/g, (_m, text: string, url: string) => {
       const cls = 'text-brand-orange hover:underline font-semibold transition-colors';
       const isInternal = /^\//.test(url) || /^(https?:\/\/)?(www\.)?activefox\.vn/i.test(url);
       if (isInternal) {
@@ -38,6 +41,9 @@ export const parseMarkdownToHTML = (md: string): string => {
       }
       return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="${cls}">${text}</a>`;
     });
+
+    // Process inline bold text: **bold text** -> <strong>bold text</strong>
+    processedLine = processedLine.replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-[#2c1d11]">$1</strong>');
     
     const trimmed = processedLine.trim();
 
@@ -74,10 +80,10 @@ export const parseMarkdownToHTML = (md: string): string => {
     if (trimmed.startsWith('* ') || trimmed.startsWith('- ')) {
       let prefix = '';
       if (!inList) {
-        prefix = '<ul class="list-disc pl-2 space-y-3 my-6 text-neutral-500 font-sans font-light">';
+        prefix = '<ul class="list-disc pl-2 space-y-3 my-6 text-neutral-800 font-sans font-normal">';
         inList = true;
       }
-      return `${prefix}<li class="flex items-start gap-2.5"><span class="text-[#bd7a58] font-bold mt-1 text-xs">•</span><span class="text-neutral-500 leading-relaxed font-sans">${trimmed.substring(2)}</span></li>`;
+      return `${prefix}<li class="flex items-start gap-2.5"><span class="text-[#bd7a58] font-bold mt-1 text-xs">•</span><span class="text-neutral-800 leading-8 font-sans text-base md:text-lg">${trimmed.substring(2)}</span></li>`;
     }
 
     // Blockquote: > Quotation
@@ -96,7 +102,7 @@ export const parseMarkdownToHTML = (md: string): string => {
       prefix = '</ul>';
       inList = false;
     }
-    return `${prefix}<p class="mb-6 font-sans font-light text-neutral-500 leading-relaxed text-sm md:text-base">${trimmed}</p>`;
+    return `${prefix}<p class="mb-6 font-sans font-normal text-neutral-800 leading-8 text-base md:text-lg">${trimmed}</p>`;
   });
 
   // Safe close for any active list at the end of the text
