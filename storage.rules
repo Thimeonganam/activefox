@@ -1,0 +1,37 @@
+rules_version = '2';
+
+// Quy tắc Cloud Storage cho CMS.
+// - Ảnh trong library/ và blog-images/ được xem công khai (hiện trên website).
+// - Chỉ admin được tải lên/xóa. Quyền admin là custom claim `cmsAdmin` trên tài khoản, do Cloud Function syncAdminClaims
+//   đồng bộ từ collection `admins` của Firestore mỗi 10 phút (Storage Rules không đọc được Firestore có tên riêng).
+// - Ảnh phải < 5MB và đúng định dạng ảnh.
+// - Mọi đường dẫn khác bị chặn.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.cmsAdmin == true;
+    }
+    function isImageUpload() {
+      return request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    match /library/{folder}/{file} {
+      allow read: if true;
+      allow write: if isAdmin() && isImageUpload();
+      allow delete: if isAdmin();
+    }
+
+    match /blog-images/{file} {
+      allow read: if true;
+      allow write: if isAdmin() && isImageUpload();
+      allow delete: if isAdmin();
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
